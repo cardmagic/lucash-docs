@@ -1,0 +1,24 @@
+---
+import { buildRelease } from "../lib/build-release";
+import { releaseText } from "../lib/release";
+import { RELEASES_URL } from "../lib/site";
+
+const release = await buildRelease();
+---
+
+<a data-release-stamp href={release?.url ?? RELEASES_URL} class="text-accent hover:underline">{releaseText(release)}</a>
+
+<script>
+  import { latestRelease, releaseText } from "../lib/release";
+
+  const release = await latestRelease();
+  if (release) {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-release-stamp]")) {
+      link.textContent = releaseText(release);
+      link.href = release.url;
+    }
+    for (const notice of document.querySelectorAll<HTMLElement>("[data-release-notice]")) {
+      notice.hidden = false;
+    }
+  }
+</script>

@@ -1,7 +1,7 @@
 ---
 title: Strict and strong files
 description: Choose how much lsc checks with a typed line, lucash.toml, a flag, or LUCASH_LEVEL, and let lucash refuse a file with type errors.
-order: 5
+order: 6
 ---
 
 ## Levels

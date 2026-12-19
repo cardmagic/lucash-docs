@@ -1,0 +1,116 @@
+import { describe, expect, it, vi } from "vitest";
+import { latestRelease, platformName, releaseText } from "./release";
+
+const RELEASE_JSON = {
+  tag_name: "v0.2.0",
+  html_url: "https://github.com/cardmagic/lucash/releases/tag/v0.2.0",
+  published_at: "2026-12-20T10:00:00Z",
+  assets: [
+    {
+      name: "lucash-aarch64-apple-darwin.tar.gz",
+      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz",
+    },
+    {
+      name: "lucash-aarch64-apple-darwin.tar.gz.sha256",
+      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz.sha256",
+    },
+    {
+      name: "lucash-x86_64-unknown-linux-gnu.tar.gz",
+      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-x86_64-unknown-linux-gnu.tar.gz",
+    },
+  ],
+};
+
+function respond(status: number, body: unknown, headers: Record<string, string> = {}) {
+  return vi.fn(async () => new Response(JSON.stringify(body), { status, headers }));
+}
+
+describe("latestRelease", () => {
+  it("returns the tag, the date, and each archive with its checksum file", async () => {
+    const fetcher = respond(200, RELEASE_JSON);
+
+    const release = await latestRelease(fetcher);
+
+    expect(fetcher).toHaveBeenCalledWith(
+      "https://api.github.com/repos/cardmagic/lucash/releases/latest",
+      expect.objectContaining({ headers: expect.objectContaining({ Accept: "application/vnd.github+json" }) }),
+    );
+    expect(release).toEqual({
+      tag: "v0.2.0",
+      url: RELEASE_JSON.html_url,
+      date: "2026-12-20",
+      archives: [
+        {
+          name: "lucash-aarch64-apple-darwin.tar.gz",
+          url: RELEASE_JSON.assets[0].browser_download_url,
+          checksumUrl: RELEASE_JSON.assets[1].browser_download_url,
+        },
+        {
+          name: "lucash-x86_64-unknown-linux-gnu.tar.gz",
+          url: RELEASE_JSON.assets[2].browser_download_url,
+          checksumUrl: undefined,
+        },
+      ],
+    });
+  });
+
+  it("returns no release without a warning when lucash has no release", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    expect(await latestRelease(respond(404, { message: "Not Found" }))).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("returns no release with a warning when GitHub answers with another error", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetcher = respond(403, { message: "API rate limit exceeded" }, { "x-ratelimit-remaining": "0" });
+
+    expect(await latestRelease(fetcher)).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("rate limit"));
+    warn.mockRestore();
+  });
+
+  it("returns no release with a warning when the request fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetcher = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+
+    expect(await latestRelease(fetcher)).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("fetch failed"));
+    warn.mockRestore();
+  });
+});
+
+describe("releaseText", () => {
+  it("names the tag of a release", () => {
+    expect(releaseText({ tag: "v0.2.0", url: "", date: "2026-12-20", archives: [] })).toBe(
+      "Latest release: v0.2.0, 2026-12-20",
+    );
+  });
+
+  it("says that there is no release", () => {
+    expect(releaseText(undefined)).toBe("No release yet");
+  });
+});
+
+describe("platformName", () => {
+  it("names the system of each archive that the release workflow builds", () => {
+    expect(
+      [
+        "lucash-aarch64-apple-darwin.tar.gz",
+        "lucash-x86_64-apple-darwin.tar.gz",
+        "lucash-x86_64-unknown-linux-gnu.tar.gz",
+        "lucash-aarch64-unknown-linux-gnu.tar.gz",
+        "lucash-riscv64gc-unknown-linux-gnu.tar.gz",
+      ].map(platformName),
+    ).toEqual([
+      "macOS, Apple silicon",
+      "macOS, Intel",
+      "Linux, x86-64",
+      "Linux, ARM64",
+      "riscv64gc-unknown-linux-gnu",
+    ]);
+  });
+});

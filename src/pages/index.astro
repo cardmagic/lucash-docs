@@ -2,7 +2,12 @@
 import { Code } from "astro:components";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CommitStamp from "../components/CommitStamp.astro";
+import ReleaseStamp from "../components/ReleaseStamp.astro";
+import { buildRelease } from "../lib/build-release";
+import { platformName } from "../lib/release";
 import { DESCRIPTION, INSTALL_COMMAND, REPOSITORY_URL, SPEC_URL } from "../lib/site";
+
+const release = await buildRelease();
 
 const themes = { light: "github-light", dark: "github-dark" } as const;
 
@@ -39,6 +44,29 @@ for (const host of hosts) {
 const web = hosts.filter(h => h.startsWith("web"))
 web.each { |h| ./deploy.sh "$h" }`;
 
+const contract = `function scale(service: string, replicas: number): boolean
+  requires service != ""
+  requires replicas >= 1 && replicas <= 20
+  ensures result || status == 3
+{
+  ./scale-service "$service" "$replicas"
+}
+
+scale web 3
+scale web 0`;
+
+const contractError = `$ lucash scale-web
+scaled web to 3
+scale-web:11: error: call of \`scale\` breaks \`requires replicas >= 1 && replicas <= 20\` (line 4)`;
+
+const fromSource = `rustup update stable
+${INSTALL_COMMAND}`;
+
+const fromRelease = `curl -fLO URL-OF-THE-ARCHIVE
+tar -xzf lucash-TARGET.tar.gz
+mkdir -p ~/.local/bin
+mv lucash lsc ~/.local/bin/`;
+
 const features = [
   {
     title: "Typed functions",
@@ -46,14 +74,14 @@ const features = [
     href: "/docs/typed-functions/",
   },
   {
-    title: "Typed data",
-    text: "Declare arrays and records with const and var. They stay bash arrays, so bash code can still read them.",
-    href: "/docs/data-and-blocks/",
+    title: "Contracts",
+    text: "Add requires and ensures clauses to a typed function. The runtime checks them at each call, and lsc checks literal calls before the run.",
+    href: "/docs/contracts/",
   },
   {
-    title: "Loops and blocks",
-    text: "Walk a value with for … of, each { |h| … }, or each do |h| … done.",
-    href: "/docs/data-and-blocks/#blocks",
+    title: "Typed data and blocks",
+    text: "Declare arrays and records with const and var, and walk them with for … of, each { |h| … }, or each do |h| … done.",
+    href: "/docs/data-and-blocks/",
   },
   {
     title: "Modules",
@@ -99,7 +127,7 @@ const faqs = [
   },
   {
     question: "Can I use lucash in production?",
-    answer: "Not yet. Lucash is early, and it has no release. Use it to try progressive typing on bash, and report problems on GitHub.",
+    answer: "Not yet. Lucash is early. Use it to try progressive typing on bash, and report problems on GitHub.",
   },
 ];
 
@@ -130,7 +158,7 @@ const faqJson = {
           <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
           <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">View on GitHub</a>
         </div>
-        <p class="mt-6 text-sm text-muted">Status: early. Lucash has no release yet.</p>
+        <p class="mt-6 text-sm text-muted">Status: early. <ReleaseStamp /></p>
       </div>
       <div class="min-w-0 space-y-3">
         <Code code={typedFunction} lang="bash" themes={themes} />
@@ -164,6 +192,15 @@ const faqJson = {
       <h3 class="mt-1 text-xl font-semibold">Typed data and loops</h3>
       <p class="mt-2 max-w-2xl text-muted">const, var, and for (… of …) declare and walk typed values. Bash lines such as if … then … fi still work inside them. The last line is a method call only because const declared web.</p>
       <div class="mt-4"><Code code={typedData} lang="bash" themes={themes} /></div>
+    </div>
+    <div class="mt-12 min-w-0">
+      <p class="font-mono text-sm font-semibold text-accent">Step 4</p>
+      <h3 class="mt-1 text-xl font-semibold">Contracts</h3>
+      <p class="mt-2 max-w-2xl text-muted">A requires clause says what each call must meet, and an ensures clause says what the function must do. The runtime checks each clause at each call. lsc finds the same broken call before the run, because its arguments are literal text.</p>
+      <div class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div class="min-w-0"><Code code={contract} lang="bash" themes={themes} /></div>
+        <div class="min-w-0"><Code code={contractError} lang="console" themes={themes} /></div>
+      </div>
     </div>
   </section>
 
@@ -227,9 +264,48 @@ const faqJson = {
   <section id="install" class="border-y border-line bg-card">
     <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
       <h2 class="text-3xl font-bold tracking-tight">Install</h2>
-      <p class="mt-3 max-w-2xl text-muted">Lucash has no release yet. Build lucash and lsc from source with Rust. This command builds the newest commit on main: <CommitStamp /></p>
-      <div class="mt-6 max-w-3xl"><Code code={INSTALL_COMMAND} lang="sh" themes={themes} /></div>
-      <p class="mt-4 text-sm text-muted">No Rust? Install it with <a href="https://rustup.rs" class="text-accent hover:underline">rustup</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.</p>
+      {
+        release ? (
+          <div class="mt-6 max-w-3xl">
+            <h3 class="text-xl font-semibold">From a release</h3>
+            <p class="mt-2 text-muted">
+              Download <a href={release.url} class="text-accent hover:underline">{release.tag}</a> for your system. Compare the SHA-256 hash of the archive with its .sha256 file, then unpack it and put lucash and lsc on your PATH.
+            </p>
+            <div class="mt-4 overflow-x-auto rounded-lg border border-line">
+              <table class="w-full min-w-[32rem] text-left text-sm">
+                <thead class="bg-bg">
+                  <tr>
+                    <th class="px-4 py-3 font-semibold">System</th>
+                    <th class="px-4 py-3 font-semibold">Archive</th>
+                    <th class="px-4 py-3 font-semibold">Checksum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {release.archives.map((archive) => (
+                    <tr class="border-t border-line">
+                      <td class="px-4 py-3">{platformName(archive.name)}</td>
+                      <td class="px-4 py-3 font-mono"><a href={archive.url} class="text-accent hover:underline">{archive.name}</a></td>
+                      <td class="px-4 py-3">{archive.checksumUrl ? <a href={archive.checksumUrl} class="text-accent hover:underline">.sha256</a> : "None"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div class="mt-4"><Code code={fromRelease} lang="sh" themes={themes} /></div>
+          </div>
+        ) : (
+          <p class="mt-3 max-w-2xl text-muted">
+            Lucash has no release yet, so build it from source.
+            <span data-release-notice hidden> A release is out now: <ReleaseStamp />. Download it from its release page.</span>
+          </p>
+        )
+      }
+      <div class="mt-8 max-w-3xl">
+        <h3 class="text-xl font-semibold">From source</h3>
+        <p class="mt-2 text-muted">Lucash needs a recent stable Rust, so update Rust first. This command builds the newest commit on main: <CommitStamp /></p>
+        <div class="mt-4"><Code code={fromSource} lang="sh" themes={themes} /></div>
+        <p class="mt-4 text-sm text-muted">No Rust? Install it with <a href="https://rustup.rs" class="text-accent hover:underline">rustup</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.</p>
+      </div>
     </div>
   </section>
 

@@ -1,7 +1,7 @@
 ---
 title: lsc, the type checker
 description: Run lsc on your scripts and in CI, read its errors, and set the level for one run.
-order: 6
+order: 7
 ---
 
 ## Run lsc
@@ -48,7 +48,8 @@ Run `lsc` on each script before a merge. A type error gives status 1, which stop
 ## What lsc checks today
 
 - The literal arguments of each call to a typed function, also a function from a module.
+- Contracts: each clause, and each call with literal arguments that breaks a `requires` clause. The [contracts page](/docs/contracts/) tells more.
 - At `strict`: typed signatures and declared names.
 - At `strong`: the strong rules, imports, and the rules in `[[ … ]]`, `case`, redirects, and command substitutions.
 
-`lsc` cannot see a value that comes from a variable or from command output. For those values, the runtime checks each `number` parameter and each typed declaration when the script runs.
+`lsc` cannot see a value that comes from a variable or from command output. For those values, the runtime checks each `number` parameter, each typed declaration, and each contract when the script runs.

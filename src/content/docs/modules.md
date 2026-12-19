@@ -1,7 +1,7 @@
 ---
 title: Modules
 description: Split a script into modules with export and import, and give a module its types with a declaration file.
-order: 4
+order: 5
 ---
 
 ## Export and import
@@ -26,9 +26,30 @@ check web1 8080 || echo "web1 is down" >&2
 check web2 8081 || echo "web2 is down" >&2
 ```
 
-- A path that starts with `./` or `../` is relative to the file that imports it.
+- A path that starts with `./` or `../` is relative to the real path of the file that imports it. A symlink to the file does not change where its modules are.
 - Lucash loads each module one time, also when several files import it.
+- A name can have a hyphen, as a function name can: `import { deploy-web } from "./web.lsh"`.
 - `export function`, `export const`, and `export var` mark public names. `export NAME=value` keeps its bash meaning.
+
+## Import a module for its settings
+
+`import "./settings.lsh"` loads a module for its aliases, variables, and environment, and binds no names. The path starts with `./` or `../` and ends with `.lsh`.
+
+```bash file=settings.lsh
+export REGION=us-east-1
+retries=3
+```
+
+```bash file=deploy.lsh
+import "./settings.lsh"
+
+echo "region $REGION, retries $retries"
+```
+
+## Imports through source and in ~/.lucashrc
+
+- `source` runs a file in the current scope, as in bash. Thus an import in a file that `source` reads also binds its names for the file that sources it.
+- An import in a startup file of an interactive shell, such as `~/.lucashrc`, binds its names for the prompt. Each name becomes a global function, so `type`, `declare -f`, and completion know it.
 
 ## Private names
 

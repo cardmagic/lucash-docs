@@ -1,7 +1,7 @@
 ---
 title: Data, loops, and blocks
 description: Declare typed arrays and records with const and var, and walk them with for … of, each blocks, and do blocks.
-order: 3
+order: 4
 ---
 
 ## Declare a value
@@ -25,6 +25,30 @@ var ports: Record<string, number> = { web1: 8080, web2: 8081 }
 echo "${ports[web1]}"
 echo "${!ports[@]}"
 ```
+
+## Expressions
+
+The value after `=` is a lucash expression. Text in double quotes can hold `$name`, and lucash puts the value of the name in its place:
+
+```bash
+const name: string = "web1"
+const greeting: string = "hello $name"
+echo "$greeting"
+```
+
+Expressions can compare and combine values:
+
+- `==` and `!=` compare two values. They never change the type of a value.
+- `<`, `<=`, `>`, and `>=` compare two numbers or two strings.
+- `&&`, `||`, and `!` need `boolean` values. `&&` and `||` stop after the left side if it decides the value.
+- Parentheses group a part of an expression. A comparison cannot be the operand of a second comparison, so write `(a < b) == c`, not `a < b < c`.
+
+```bash
+const ready: boolean = 5 > 3 && !(1 == 2)
+echo "$ready"
+```
+
+The same operators make the clauses of a [contract](/docs/contracts/).
 
 ## Loop with for … of
 

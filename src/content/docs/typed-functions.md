@@ -76,6 +76,36 @@ $ echo $?
 
 Today the runtime checks parameters of the type `number`. A parameter of another type receives the text as it is.
 
+## Functions without parameters
+
+A typed function without parameters needs a return type. Without it, `function cleanup() {` is a bash function.
+
+```bash
+function cleanup(): boolean {
+  echo "cleaned"
+}
+
+cleanup
+```
+
+## Rest parameters
+
+A rest parameter `...name: string[]` binds each remaining argument to one element of an array. It must be the last parameter. Its type is `string[]`, because each argument is text.
+
+```bash
+function run-tests(...arguments: string[]) {
+  echo "count ${#arguments[@]}: ${arguments[*]}"
+}
+
+run-tests unit integration e2e
+```
+
+A function name can have a hyphen after its first character, as in bash, for example `run-tests`. A parameter name is a bash variable name.
+
+## Contracts
+
+A typed function can also have `requires` and `ensures` clauses. The [contracts page](/docs/contracts/) tells more.
+
 ## Untyped functions
 
 A function without a typed signature is a bash function, and its parameters have the type `any`. In a [strict file](/docs/levels/), `lsc` asks for a typed signature on each function.

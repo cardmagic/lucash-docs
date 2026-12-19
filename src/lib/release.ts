@@ -1,0 +1,77 @@
+export interface ReleaseArchive {
+  name: string;
+  url: string;
+  checksumUrl: string | undefined;
+}
+
+export interface Release {
+  tag: string;
+  url: string;
+  date: string;
+  archives: ReleaseArchive[];
+}
+
+const LATEST_RELEASE_URL = "https://api.github.com/repos/cardmagic/lucash/releases/latest";
+
+const PLATFORMS: Record<string, string> = {
+  "aarch64-apple-darwin": "macOS, Apple silicon",
+  "x86_64-apple-darwin": "macOS, Intel",
+  "x86_64-unknown-linux-gnu": "Linux, x86-64",
+  "aarch64-unknown-linux-gnu": "Linux, ARM64",
+};
+
+interface ReleaseResponse {
+  tag_name: string;
+  html_url: string;
+  published_at: string;
+  assets: { name: string; browser_download_url: string }[];
+}
+
+export async function latestRelease(fetcher: typeof fetch = fetch): Promise<Release | undefined> {
+  let response: Response;
+  try {
+    response = await fetcher(LATEST_RELEASE_URL, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+  } catch (error) {
+    console.warn(`lucash release: the request failed: ${String(error)}`);
+    return undefined;
+  }
+  if (response.status === 404) {
+    return undefined;
+  }
+  if (!response.ok) {
+    const reason =
+      response.headers.get("x-ratelimit-remaining") === "0"
+        ? "the GitHub rate limit stopped the request"
+        : `GitHub answered HTTP ${response.status}`;
+    console.warn(`lucash release: ${reason}`);
+    return undefined;
+  }
+  const body = (await response.json()) as ReleaseResponse;
+  const urls = new Map(body.assets.map((asset) => [asset.name, asset.browser_download_url]));
+  return {
+    tag: body.tag_name,
+    url: body.html_url,
+    date: body.published_at.slice(0, 10),
+    archives: body.assets
+      .filter((asset) => asset.name.endsWith(".tar.gz"))
+      .map((asset) => ({
+        name: asset.name,
+        url: asset.browser_download_url,
+        checksumUrl: urls.get(`${asset.name}.sha256`),
+      })),
+  };
+}
+
+export function releaseText(release: Release | undefined): string {
+  if (!release) {
+    return "No release yet";
+  }
+  return `Latest release: ${release.tag}, ${release.date}`;
+}
+
+export function platformName(archive: string): string {
+  const target = archive.replace(/^lucash-/, "").replace(/\.tar\.gz$/, "");
+  return PLATFORMS[target] ?? target;
+}
