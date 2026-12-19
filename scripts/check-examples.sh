@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-#
-# Checks each ```bash example in the docs with lsc. The examples of one page
-# share a folder, so an example can import another one. A fence can name its
-# file with file=NAME. An example passes when lsc exits with status 0, or
-# with status 1 when its fence has the word lsc-errors.
-#
-# Set LSC to choose the lsc program. The default is the lsc on PATH.
 
 set -euo pipefail
 
