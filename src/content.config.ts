@@ -8,6 +8,7 @@ const docs = defineCollection({
     title: z.string(),
     description: z.string(),
     order: z.number(),
+    since: z.string().optional(),
   }),
 });
 

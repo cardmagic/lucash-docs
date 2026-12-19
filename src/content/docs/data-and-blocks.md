@@ -36,7 +36,7 @@ const greeting: string = "hello $name"
 echo "$greeting"
 ```
 
-Expressions can compare and combine values:
+Expressions can compare and combine values. Lucash 0.2.0 added these operators, `true`, `false`, and parentheses. The [install section](/#install) tells which version each way of install gives.
 
 - `==` and `!=` compare two values. They never change the type of a value.
 - `<`, `<=`, `>`, and `>=` compare two numbers or two strings.

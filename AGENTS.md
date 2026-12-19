@@ -22,7 +22,11 @@ Before you say that work is done, run `pnpm test`, `pnpm check`, `pnpm build`, a
 - Each lucash example must run on the newest commit of lucash `main`. Run it with `lucash` and `lsc` before you publish it.
 - A docs example in a `bash` fence gets checked by `lsc`. Add `file=NAME` to the fence to give the example a file name, so that another example on the same page can import it. Add `lsc-errors` when the example must have type errors.
 - Use `console` for terminal sessions and `sh` for commands that are not lucash code.
-- Never type a lucash version number. Lucash has no release. The footer and the install section show the newest commit on `main`, which `src/lib/commit.ts` gets at build time and again in the browser.
+- Never type the current lucash version. The site reads each install source at build time and again in the browser:
+  - `src/lib/homebrew.ts` reads the tag in the Homebrew formula (`cardmagic/homebrew-tap`, `Formula/lucash.rb`).
+  - `src/lib/release.ts` reads the newest GitHub release and its archives.
+  - `src/lib/commit.ts` reads the newest commit on `main`.
+- A version that added a feature is a fixed fact, so you can type it. Put it in `since:` in the front matter of a docs page, or pass it to `VersionNote`. The note shows only while Homebrew installs an older version.
 - Put each change that a reader can see under `## Unreleased` in `CHANGELOG.md`.
 
 ## Deploy

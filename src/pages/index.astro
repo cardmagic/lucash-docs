@@ -2,10 +2,12 @@
 import { Code } from "astro:components";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CommitStamp from "../components/CommitStamp.astro";
+import HomebrewStamp from "../components/HomebrewStamp.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
+import VersionNote from "../components/VersionNote.astro";
 import { buildRelease } from "../lib/build-release";
 import { platformName } from "../lib/release";
-import { DESCRIPTION, INSTALL_COMMAND, REPOSITORY_URL, SPEC_URL } from "../lib/site";
+import { CONTRACTS_SINCE, DESCRIPTION, HOMEBREW_COMMAND, INSTALL_COMMAND, REPOSITORY_URL, SPEC_URL } from "../lib/site";
 
 const release = await buildRelease();
 
@@ -158,7 +160,7 @@ const faqJson = {
           <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
           <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">View on GitHub</a>
         </div>
-        <p class="mt-6 text-sm text-muted">Status: early. <ReleaseStamp /></p>
+        <p class="mt-6 text-sm text-muted">Status: early. <HomebrewStamp />.</p>
       </div>
       <div class="min-w-0 space-y-3">
         <Code code={typedFunction} lang="bash" themes={themes} />
@@ -197,6 +199,7 @@ const faqJson = {
       <p class="font-mono text-sm font-semibold text-accent">Step 4</p>
       <h3 class="mt-1 text-xl font-semibold">Contracts</h3>
       <p class="mt-2 max-w-2xl text-muted">A requires clause says what each call must meet, and an ensures clause says what the function must do. The runtime checks each clause at each call. lsc finds the same broken call before the run, because its arguments are literal text.</p>
+      <VersionNote since={CONTRACTS_SINCE} what="contracts" />
       <div class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div class="min-w-0"><Code code={contract} lang="bash" themes={themes} /></div>
         <div class="min-w-0"><Code code={contractError} lang="console" themes={themes} /></div>
@@ -264,17 +267,17 @@ const faqJson = {
   <section id="install" class="border-y border-line bg-card">
     <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
       <h2 class="text-3xl font-bold tracking-tight">Install</h2>
+      <div class="mt-6 max-w-3xl">
+        <h3 class="text-xl font-semibold">With Homebrew</h3>
+        <p class="mt-2 text-muted"><HomebrewStamp /> and its type checker lsc, on macOS and Linux. Homebrew builds them from source with Rust, so the first install takes a few minutes.</p>
+        <div class="mt-4"><Code code={HOMEBREW_COMMAND} lang="sh" themes={themes} /></div>
+        <p class="mt-3 text-sm text-muted">To build the newest commit on main instead, run <code class="font-mono">brew install --HEAD cardmagic/tap/lucash</code>.</p>
+        <VersionNote since={CONTRACTS_SINCE} what="contracts and the comparison operators" />
+      </div>
       {
-        release && release.archives.length === 0 && (
-          <p class="mt-3 max-w-2xl text-muted">
-            The newest release, <a href={release.url} class="text-accent hover:underline">{release.tag}</a>, has no archives yet, so build lucash from source.
-          </p>
-        )
-      }
-      {
-        release && release.archives.length > 0 && (
-          <div class="mt-6 max-w-3xl">
-            <h3 class="text-xl font-semibold">From a release</h3>
+        release && release.archives.length > 0 ? (
+          <div class="mt-8 max-w-3xl">
+            <h3 class="text-xl font-semibold">From a release archive</h3>
             <p class="mt-2 text-muted">
               Download <a href={release.url} class="text-accent hover:underline">{release.tag}</a> for your system. Compare the SHA-256 hash of the archive with its .sha256 file, then unpack it and put lucash and lsc on your PATH.
             </p>
@@ -300,19 +303,15 @@ const faqJson = {
             </div>
             <div class="mt-4"><Code code={fromRelease} lang="sh" themes={themes} /></div>
           </div>
-        )
-      }
-      {
-        !release && (
-          <p class="mt-3 max-w-2xl text-muted">
-            Lucash has no release yet, so build it from source.
-            <span data-release-notice hidden> A release is out now: <ReleaseStamp />. Download it from its release page.</span>
+        ) : (
+          <p data-release-notice hidden class="mt-8 max-w-3xl text-muted">
+            A release with archives of lucash and lsc is out: <ReleaseStamp />. Download the archive for your system from its release page.
           </p>
         )
       }
       <div class="mt-8 max-w-3xl">
-        <h3 class="text-xl font-semibold">From source</h3>
-        <p class="mt-2 text-muted">Lucash needs a recent stable Rust, so update Rust first. This command builds the newest commit on main: <CommitStamp /></p>
+        <h3 class="text-xl font-semibold">With cargo</h3>
+        <p class="mt-2 text-muted">Cargo builds the newest commit on main: <CommitStamp />. Lucash needs a recent stable Rust, so update Rust first.</p>
         <div class="mt-4"><Code code={fromSource} lang="sh" themes={themes} /></div>
         <p class="mt-4 text-sm text-muted">No Rust? Install it with <a href="https://rustup.rs" class="text-accent hover:underline">rustup</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.</p>
       </div>

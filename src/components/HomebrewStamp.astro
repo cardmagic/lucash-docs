@@ -1,0 +1,20 @@
+---
+import { buildHomebrewVersion } from "../lib/build-homebrew";
+import { homebrewText } from "../lib/homebrew";
+import { HOMEBREW_FORMULA_URL } from "../lib/site";
+
+const version = await buildHomebrewVersion();
+---
+
+<a data-homebrew-stamp href={HOMEBREW_FORMULA_URL} class="text-accent hover:underline">{homebrewText(version)}</a>
+
+<script>
+  import { homebrewText, homebrewVersion } from "../lib/homebrew";
+
+  const version = await homebrewVersion();
+  if (version) {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-homebrew-stamp]")) {
+      link.textContent = homebrewText(version);
+    }
+  }
+</script>

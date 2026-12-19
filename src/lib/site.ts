@@ -7,3 +7,6 @@ export const SPEC_URL = `${REPOSITORY_URL}/blob/main/docs/lucash/language.md`;
 export const COMMITS_URL = `${REPOSITORY_URL}/commits/main`;
 export const RELEASES_URL = `${REPOSITORY_URL}/releases`;
 export const INSTALL_COMMAND = `cargo install --locked --git ${REPOSITORY_URL} lucash-shell lsc`;
+export const CONTRACTS_SINCE = "0.2.0";
+export const HOMEBREW_COMMAND = "brew install cardmagic/tap/lucash";
+export const HOMEBREW_FORMULA_URL = "https://github.com/cardmagic/homebrew-tap/blob/main/Formula/lucash.rb";

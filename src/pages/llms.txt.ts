@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
+import { buildHomebrewVersion } from "../lib/build-homebrew";
 import { buildRelease } from "../lib/build-release";
-import { INSTALL_COMMAND, RELEASES_URL, REPOSITORY_URL, SITE_URL, SPEC_URL } from "../lib/site";
+import { isOlder } from "../lib/version";
+import { CONTRACTS_SINCE, HOMEBREW_COMMAND, INSTALL_COMMAND, REPOSITORY_URL, SITE_URL, SPEC_URL } from "../lib/site";
 
 const DOCS = [
   ["getting-started", "Getting started", "install lucash and lsc, run a script, and the vim package."],
@@ -14,9 +16,20 @@ const DOCS = [
 
 export const GET: APIRoute = async () => {
   const release = await buildRelease();
-  const install = release
-    ? `- The newest release is ${release.tag} (${release.date}): ${release.url}. Each release has archives of lucash and lsc for macOS and Linux. Lucash can also be built from source: rustup update stable, then ${INSTALL_COMMAND}`
-    : `- Lucash has no release yet (${RELEASES_URL}). Install it from source: rustup update stable, then ${INSTALL_COMMAND}`;
+  const homebrew = await buildHomebrewVersion();
+  const homebrewLine = homebrew
+    ? `- Install with Homebrew on macOS and Linux: ${HOMEBREW_COMMAND}. Homebrew builds lucash ${homebrew} and lsc from source.`
+    : `- Install with Homebrew on macOS and Linux: ${HOMEBREW_COMMAND}. Homebrew builds lucash and lsc from source.`;
+  const contractsLine =
+    homebrew === undefined || isOlder(homebrew, CONTRACTS_SINCE)
+      ? `\n- Lucash ${CONTRACTS_SINCE} added contracts and the comparison operators. Until Homebrew installs that version, get them with brew install --HEAD cardmagic/tap/lucash or with cargo.`
+      : "";
+  const cargoLine = `- Or build the newest commit on main with cargo: rustup update stable, then ${INSTALL_COMMAND}`;
+  const releaseLine =
+    release && release.archives.length > 0
+      ? `\n- Or download an archive of lucash and lsc from the newest release, ${release.tag}: ${release.url}`
+      : "";
+  const install = `${homebrewLine}${contractsLine}\n${cargoLine}${releaseLine}`;
   const docs = DOCS.map(([id, title, text]) => `- [${title}](${SITE_URL}/docs/${id}/): ${text}`).join("\n");
   const body = `# lucash
 

@@ -2,6 +2,7 @@
 title: Contracts
 description: Give a typed function conditions on its arguments and on its outcome with requires and ensures, and let the runtime and lsc check them.
 order: 3
+since: "0.2.0"
 ---
 
 ## Add a contract

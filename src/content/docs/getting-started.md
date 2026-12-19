@@ -6,11 +6,32 @@ order: 1
 
 ## Install
 
-Each release of lucash has archives of `lucash` and `lsc` for macOS (Apple silicon and Intel) and Linux (x86-64 and ARM64). The [install section of the home page](/#install) lists the archives of the newest release. If lucash has no release yet, it says so.
+### With Homebrew
 
-### From a release
+On macOS and Linux with [Homebrew](https://brew.sh):
 
-1. Download the archive for your system from the [releases page](https://github.com/cardmagic/lucash/releases), for example with `curl -fLO`.
+```sh
+brew install cardmagic/tap/lucash
+```
+
+Homebrew builds `lucash` and `lsc` from the source of the newest tagged version of lucash, so the first install takes a few minutes. The [install section of the home page](/#install) shows the version that it installs. To build the newest commit on `main` instead, run `brew install --HEAD cardmagic/tap/lucash`.
+
+### With cargo
+
+Cargo builds the newest commit on `main`. Lucash needs a recent stable Rust, so update Rust first. If you do not have Rust, install it with [rustup](https://rustup.rs).
+
+```sh
+rustup update stable
+cargo install --locked --git https://github.com/cardmagic/lucash lucash-shell lsc
+```
+
+Cargo puts both programs in `~/.cargo/bin`.
+
+### From a release archive
+
+When a GitHub release of lucash has archives, the [install section of the home page](/#install) lists them, for macOS (Apple silicon and Intel) and Linux (x86-64 and ARM64):
+
+1. Download the archive for your system, for example with `curl -fLO`.
 2. Compare the SHA-256 hash of the archive with its `.sha256` file: `shasum -a 256 lucash-TARGET.tar.gz`.
 3. Unpack the archive, and put `lucash` and `lsc` in a folder on your `PATH`:
 
@@ -20,16 +41,7 @@ $ mkdir -p ~/.local/bin
 $ mv lucash lsc ~/.local/bin/
 ```
 
-### From source
-
-Lucash needs a recent stable Rust, so update Rust first. If you do not have Rust, install it with [rustup](https://rustup.rs).
-
-```sh
-rustup update stable
-cargo install --locked --git https://github.com/cardmagic/lucash lucash-shell lsc
-```
-
-Cargo puts both programs in `~/.cargo/bin`:
+Each way installs two programs:
 
 - `lucash`, the shell. It runs bash scripts and lucash scripts.
 - `lsc`, the lucash type checker. It finds type errors before a script runs.

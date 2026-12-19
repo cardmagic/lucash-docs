@@ -17,8 +17,10 @@ const release = await buildRelease();
       link.textContent = releaseText(release);
       link.href = release.url;
     }
-    for (const notice of document.querySelectorAll<HTMLElement>("[data-release-notice]")) {
-      notice.hidden = false;
+    if (release.archives.length > 0) {
+      for (const notice of document.querySelectorAll<HTMLElement>("[data-release-notice]")) {
+        notice.hidden = false;
+      }
     }
   }
 </script>
