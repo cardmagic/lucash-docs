@@ -1,0 +1,268 @@
+---
+import { Code } from "astro:components";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CommitStamp from "../components/CommitStamp.astro";
+import { DESCRIPTION, INSTALL_COMMAND, REPOSITORY_URL, SPEC_URL } from "../lib/site";
+
+const themes = { light: "github-light", dark: "github-dark" } as const;
+
+const plainBash = `check() {
+  curl -sf "http://$1:$2/health" > /dev/null
+}
+
+check web1 8080 || echo "web1 is down" >&2`;
+
+const typedFunction = `function check(host: string, port: number = 80): boolean {
+  curl -sf "http://$host:$port/health" > /dev/null
+}
+
+check web1 8080 || echo "web1 is down" >&2
+check web1 http`;
+
+const lscError = `$ lsc check-hosts
+check-hosts:6:12: error: argument 2 of \`check\` must be a number, but "http" is not a number`;
+
+const typedData = `#!/usr/bin/env lucash
+const hosts: string[] = ["web1", "web2", "db1"]
+var ports: Record<string, number> = { web1: 8080, web2: 8081, db1: 5432 }
+
+function check(host: string, port: number = 80): boolean {
+  curl -sf "http://$host:$port/health" > /dev/null
+}
+
+for (const host of hosts) {
+  if ! check "$host" "\${ports[$host]}"; then
+    echo "$host is down" >&2
+  fi
+}
+
+const web = hosts.filter(h => h.startsWith("web"))
+web.each { |h| ./deploy.sh "$h" }`;
+
+const features = [
+  {
+    title: "Typed functions",
+    text: "Name the parameters of a bash function and give them types. lsc checks each call, and the runtime checks the data.",
+    href: "/docs/typed-functions/",
+  },
+  {
+    title: "Typed data",
+    text: "Declare arrays and records with const and var. They stay bash arrays, so bash code can still read them.",
+    href: "/docs/data-and-blocks/",
+  },
+  {
+    title: "Loops and blocks",
+    text: "Walk a value with for … of, each { |h| … }, or each do |h| … done.",
+    href: "/docs/data-and-blocks/#blocks",
+  },
+  {
+    title: "Modules",
+    text: "Split a script with export and import. Each module keeps its own names, so two libraries can both have a log function.",
+    href: "/docs/modules/",
+  },
+  {
+    title: "Strict and strong files",
+    text: "Add # typed: strict or # typed: strong, and lucash runs no line of a file with a type error.",
+    href: "/docs/levels/",
+  },
+  {
+    title: "lsc, the type checker",
+    text: "Find type errors before a script runs, in your editor or in CI, the same way tsc does for TypeScript.",
+    href: "/docs/lsc/",
+  },
+];
+
+const projects = [
+  { name: "Amber", url: "https://github.com/amber-lang/Amber", what: "A typed language that compiles to bash", difference: "A new language. Plain bash is not valid Amber." },
+  { name: "Lash", url: "https://github.com/crainsaw/lash", what: "TypeScript-like syntax that compiles to bash", difference: "A new language. Plain bash is not valid Lash." },
+  { name: "Oils (OSH and YSH)", url: "https://oilshell.org/release/latest/doc/ysh-vs-shell.html", what: "A bash-compatible shell plus a new language with typed data", difference: "The types live in a separate language mode, not in annotations on bash." },
+  { name: "RT (OSDI '26)", url: "https://www.usenix.org/conference/osdi26/presentation/li-zekai", what: "A static type checker for streams in shell programs", difference: "A checker, not a shell. Its types describe the contents of streams." },
+  { name: "Type-ish", url: "https://github.com/Mythra/typeish", what: "Runtime type checks for bash functions, written in bash", difference: "No static checks and no new syntax." },
+];
+
+const faqs = [
+  {
+    question: "Is my bash script a lucash script?",
+    answer: "Yes. Lucash runs plain bash. The new keywords, such as const and var, change only lines that bash rejects as a syntax error or reads as a call to an unknown command. Lucash runs a large bash test suite in bash and in lucash and compares the results. Not all cases pass yet.",
+  },
+  {
+    question: "Does lucash compile to bash?",
+    answer: "No. Lucash is a shell. You run it as your shell and as your script interpreter, so you never debug generated bash code.",
+  },
+  {
+    question: "What is lsc?",
+    answer: "lsc is the lucash type checker. It reads your scripts, prints each type error with its file, line, and column, and runs no line of them.",
+  },
+  {
+    question: "What do strict and strong mean?",
+    answer: "They are levels. A # typed: strict line asks for a type on each function and each new name. A # typed: strong line also refuses unquoted strings, eval, and other code that lsc cannot check. At both levels, lucash runs no line of a file with a type error.",
+  },
+  {
+    question: "Can I use lucash in production?",
+    answer: "Not yet. Lucash is early, and it has no release. Use it to try progressive typing on bash, and report problems on GitHub.",
+  },
+];
+
+const faqJson = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: { "@type": "Answer", text: faq.answer },
+  })),
+};
+---
+
+<BaseLayout>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(faqJson)} />
+
+  <section class="border-b border-line">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-24">
+      <div class="min-w-0">
+        <p class="font-mono text-sm text-accent">$ lucash script.lsh</p>
+        <h1 class="mt-4 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+          Bash, reimagined with <span class="text-accent">TypeScript-like progressive typing.</span>
+        </h1>
+        <p class="mt-6 max-w-xl text-lg text-muted">{DESCRIPTION}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
+          <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">View on GitHub</a>
+        </div>
+        <p class="mt-6 text-sm text-muted">Status: early. Lucash has no release yet.</p>
+      </div>
+      <div class="min-w-0 space-y-3">
+        <Code code={typedFunction} lang="bash" themes={themes} />
+        <Code code={lscError} lang="console" themes={themes} />
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <h2 class="text-3xl font-bold tracking-tight">Add types one step at a time</h2>
+    <p class="mt-3 max-w-2xl text-muted">The same way TypeScript adds types to JavaScript, lucash adds types to bash. Each step is optional, and each step still runs.</p>
+    <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <div class="min-w-0">
+        <p class="font-mono text-sm font-semibold text-accent">Step 1</p>
+        <h3 class="mt-1 text-xl font-semibold">Plain bash</h3>
+        <p class="mt-2 text-muted">Lucash runs it unchanged.</p>
+        <div class="mt-4"><Code code={plainBash} lang="bash" themes={themes} /></div>
+      </div>
+      <div class="min-w-0">
+        <p class="font-mono text-sm font-semibold text-accent">Step 2</p>
+        <h3 class="mt-1 text-xl font-semibold">Types on the function</h3>
+        <p class="mt-2 text-muted">The callers do not change. lsc finds the bad call before the script runs.</p>
+        <div class="mt-4 space-y-3">
+          <Code code={typedFunction} lang="bash" themes={themes} />
+          <Code code={lscError} lang="console" themes={themes} />
+        </div>
+      </div>
+    </div>
+    <div class="mt-12 min-w-0">
+      <p class="font-mono text-sm font-semibold text-accent">Step 3</p>
+      <h3 class="mt-1 text-xl font-semibold">Typed data and loops</h3>
+      <p class="mt-2 max-w-2xl text-muted">const, var, and for (… of …) declare and walk typed values. Bash lines such as if … then … fi still work inside them. The last line is a method call only because const declared web.</p>
+      <div class="mt-4"><Code code={typedData} lang="bash" themes={themes} /></div>
+    </div>
+  </section>
+
+  <section class="border-y border-line bg-card">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <h2 class="text-3xl font-bold tracking-tight">What lucash adds to bash</h2>
+      <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          features.map((feature) => (
+            <a href={feature.href} class="rounded-lg border border-line bg-bg p-6 hover:border-accent">
+              <h3 class="font-semibold">{feature.title}</h3>
+              <p class="mt-2 text-sm text-muted">{feature.text}</p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <h2 class="text-3xl font-bold tracking-tight">How lucash is different</h2>
+    <p class="mt-3 max-w-2xl text-muted">Other projects add types to shell scripts. As far as we know, lucash is the first project that combines these three properties:</p>
+    <ol class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+      <li class="rounded-lg border border-line bg-card p-6">
+        <h3 class="font-semibold">A real shell, not a compiler</h3>
+        <p class="mt-2 text-sm text-muted">You run lucash as your shell and as your script interpreter. You never debug bash code that you did not write.</p>
+      </li>
+      <li class="rounded-lg border border-line bg-card p-6">
+        <h3 class="font-semibold">Plain bash is valid lucash</h3>
+        <p class="mt-2 text-sm text-muted">Each bash script runs unchanged. You add types to one function at a time, and you do not rewrite the script in a new language.</p>
+      </li>
+      <li class="rounded-lg border border-line bg-card p-6">
+        <h3 class="font-semibold">Checks before and during the run</h3>
+        <p class="mt-2 text-sm text-muted">lsc finds type errors before a script runs. Most shell data comes from commands and users, so the runtime also checks each declared type where outside data comes in.</p>
+      </li>
+    </ol>
+    <div class="mt-10 overflow-x-auto rounded-lg border border-line">
+      <table class="w-full min-w-[40rem] text-left text-sm">
+        <thead class="bg-card">
+          <tr>
+            <th class="px-4 py-3 font-semibold">Project</th>
+            <th class="px-4 py-3 font-semibold">What it is</th>
+            <th class="px-4 py-3 font-semibold">The difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            projects.map((project) => (
+              <tr class="border-t border-line">
+                <td class="px-4 py-3"><a href={project.url} class="text-accent hover:underline">{project.name}</a></td>
+                <td class="px-4 py-3 text-muted">{project.what}</td>
+                <td class="px-4 py-3 text-muted">{project.difference}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="install" class="border-y border-line bg-card">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <h2 class="text-3xl font-bold tracking-tight">Install</h2>
+      <p class="mt-3 max-w-2xl text-muted">Lucash has no release yet. Build lucash and lsc from source with Rust. This command builds the newest commit on main: <CommitStamp /></p>
+      <div class="mt-6 max-w-3xl"><Code code={INSTALL_COMMAND} lang="sh" themes={themes} /></div>
+      <p class="mt-4 text-sm text-muted">No Rust? Install it with <a href="https://rustup.rs" class="text-accent hover:underline">rustup</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.</p>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+    <h2 class="text-3xl font-bold tracking-tight">Questions</h2>
+    <div class="mt-8 divide-y divide-line border-y border-line">
+      {
+        faqs.map((faq) => (
+          <details class="group py-4">
+            <summary class="cursor-pointer list-none font-semibold marker:hidden">
+              <span class="mr-2 inline-block font-mono text-accent transition-transform group-open:rotate-90">›</span>
+              {faq.question}
+            </summary>
+            <p class="mt-3 pl-5 text-muted">{faq.answer}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="grid grid-cols-1 gap-5 rounded-xl border border-line bg-card p-8 sm:grid-cols-3">
+      <a href="/docs/" class="group">
+        <h3 class="font-semibold group-hover:text-accent">Docs →</h3>
+        <p class="mt-1 text-sm text-muted">Learn lucash one step at a time.</p>
+      </a>
+      <a href={SPEC_URL} class="group">
+        <h3 class="font-semibold group-hover:text-accent">Language spec →</h3>
+        <p class="mt-1 text-sm text-muted">The full draft, with the open questions.</p>
+      </a>
+      <a href={REPOSITORY_URL} class="group">
+        <h3 class="font-semibold group-hover:text-accent">GitHub →</h3>
+        <p class="mt-1 text-sm text-muted">Report a problem or send a change.</p>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

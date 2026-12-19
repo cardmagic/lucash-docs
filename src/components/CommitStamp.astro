@@ -1,0 +1,21 @@
+---
+import { buildCommit } from "../lib/build-commit";
+import { stampText } from "../lib/commit";
+import { COMMITS_URL } from "../lib/site";
+
+const commit = await buildCommit();
+---
+
+<a data-commit-stamp href={commit?.url ?? COMMITS_URL} class="font-mono text-accent hover:underline">{stampText(commit)}</a>
+
+<script>
+  import { latestCommit, stampText } from "../lib/commit";
+
+  const commit = await latestCommit();
+  if (commit) {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-commit-stamp]")) {
+      link.textContent = stampText(commit);
+      link.href = commit.url;
+    }
+  }
+</script>

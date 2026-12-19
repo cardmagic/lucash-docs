@@ -1,0 +1,21 @@
+---
+import { getCollection } from "astro:content";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+
+const docs = (await getCollection("docs")).sort((left, right) => left.data.order - right.data.order);
+---
+
+<DocsLayout title="Docs" description="Learn lucash: install it, add types to bash, split scripts into modules, and check them with lsc.">
+  <h1>Docs</h1>
+  <p class="lead">Learn lucash one step at a time. Each page shows examples that lucash runs today.</p>
+  <div class="not-prose grid grid-cols-1 gap-4 sm:grid-cols-2">
+    {
+      docs.map((entry) => (
+        <a href={`/docs/${entry.id}/`} class="rounded-lg border border-line bg-card p-5 hover:border-accent">
+          <h2 class="font-semibold text-fg">{entry.data.title}</h2>
+          <p class="mt-1 text-sm text-muted">{entry.data.description}</p>
+        </a>
+      ))
+    }
+  </div>
+</DocsLayout>

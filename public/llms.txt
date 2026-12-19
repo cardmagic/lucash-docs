@@ -1,0 +1,26 @@
+# lucash
+
+> Lucash is bash, reimagined with TypeScript-like progressive typing. Each bash script is a lucash script. A user adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, and the runtime checks a declared type where outside data comes in.
+
+Facts:
+
+- Lucash is a shell, not a compiler. It does not compile to bash.
+- Plain bash is valid lucash. New syntax starts only after a lucash keyword: var, const, type, a typed function, for (… of …), or a name that var or const declared.
+- lsc is the type checker. It prints errors as file:line:column: error: message, and exits with status 0 (no errors), 1 (errors), or 2 (a command line that is not valid).
+- Levels: off, basic (the default), strict, and strong. A line `# typed: strict` or `# typed: strong` sets the level of a file. At strict and strong, lucash runs no line of a file with a type error and exits with status 2.
+- Lucash is early and has no release. Install it from source: cargo install --locked --git https://github.com/cardmagic/lucash lucash-shell lsc
+- The license is MIT. The source is at https://github.com/cardmagic/lucash.
+
+## Docs
+
+- [Getting started](https://lucash.org/docs/getting-started/): install lucash and lsc, and run a script.
+- [Typed functions](https://lucash.org/docs/typed-functions/): typed signatures and their checks.
+- [Data, loops, and blocks](https://lucash.org/docs/data-and-blocks/): const, var, arrays, records, for … of, each blocks, and do blocks.
+- [Modules](https://lucash.org/docs/modules/): export, import, namespaces, and declaration files.
+- [Strict and strong files](https://lucash.org/docs/levels/): levels, lucash.toml, flags, LUCASH_LEVEL, and # lsc-expect-error.
+- [lsc, the type checker](https://lucash.org/docs/lsc/): usage, exit status, and CI.
+
+## Source
+
+- [Language spec (draft)](https://github.com/cardmagic/lucash/blob/main/docs/lucash/language.md)
+- [README](https://github.com/cardmagic/lucash/blob/main/README.md)
