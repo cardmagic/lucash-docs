@@ -1,6 +1,6 @@
 # lucash-docs
 
-The source of https://lucash.org, the site of [lucash](https://github.com/cardmagic/lucash): bash, reimagined with TypeScript-like progressive typing.
+The source of https://lucash.org, the site of [lucash](https://github.com/cardmagic/lucash): a regular old bash shell with modern progressive typing.
 
 ```sh
 pnpm install
