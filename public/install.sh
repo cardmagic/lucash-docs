@@ -5,12 +5,15 @@
 #   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh
 #   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh -s -- --version 0.4.0
 #
-# The script checks the SHA-256 hash of the archive before it installs a file.
+# The script checks the SHA-256 hash of the archive before it installs a file. When the
+# GitHub CLI (gh) is logged in, it also checks the build attestation of the archive.
 # It uses only POSIX sh, so dash, busybox ash, bash, and zsh can run it.
 
 set -eu
 
 REPOSITORY="cardmagic/lucash"
+RELEASE_WORKFLOW="${REPOSITORY}/.github/workflows/lucash-release.yml"
+LAST_UNATTESTED="0.4.0"
 OTHER_WAYS="read https://lucash.org/docs/getting-started/ for other ways to install"
 
 usage() {
@@ -24,9 +27,13 @@ Usage:
 Options:
   --version <version>  The release to install, such as 0.4.0. The default is the newest release.
   --dir <folder>       The folder for the commands. The default is $LUCASH_BIN, else ~/.local/bin.
+  --require-attestation
+                       Stop when gh cannot check the build attestation of the archive.
   -h, --help           Print this help.
 
-The script checks the SHA-256 hash of the archive before it installs a file.
+The script checks the SHA-256 hash of the archive before it installs a file. When the
+GitHub CLI (gh) is logged in, it also checks that the release workflow of cardmagic/lucash
+built the archive on a GitHub-hosted runner.
 EOF
 }
 
@@ -64,6 +71,7 @@ check_version() {
 parse_args() {
     version=""
     install_dir="${LUCASH_BIN:-}"
+    require_attestation=""
     while [ $# -gt 0 ]; do
         case "$1" in
             --version)
@@ -75,6 +83,9 @@ parse_args() {
                 [ -n "${2:-}" ] || die "--dir needs a value"
                 install_dir="$2"
                 shift
+                ;;
+            --require-attestation)
+                require_attestation=1
                 ;;
             -h | --help)
                 usage
@@ -137,6 +148,77 @@ download_archive() {
     say "verified the SHA-256 hash of ${archive}"
 }
 
+older_than() {
+    left="${1#v}."
+    right="${2#v}."
+    for _ in 1 2 3; do
+        left_part="${left%%.*}"
+        right_part="${right%%.*}"
+        left="${left#*.}"
+        right="${right#*.}"
+        left_part="${left_part%%[!0-9]*}"
+        right_part="${right_part%%[!0-9]*}"
+        if [ "${left_part:-0}" -lt "${right_part:-0}" ]; then
+            return 0
+        fi
+        if [ "${left_part:-0}" -gt "${right_part:-0}" ]; then
+            return 1
+        fi
+    done
+    return 1
+}
+
+find_gh() {
+    gh_problem=""
+    if ! command -v gh >/dev/null 2>&1; then
+        gh_problem="the GitHub CLI (gh) is not installed"
+        return
+    fi
+    if ! gh attestation verify --help 2>/dev/null | grep -q -- --source-ref; then
+        gh_problem="the GitHub CLI (gh) is too old"
+    fi
+}
+
+check_attestation() {
+    for source_ref in "refs/tags/${tag}" refs/heads/main; do
+        gh_status=0
+        gh attestation verify "${tmp_dir}/${archive}" \
+            --repo "${REPOSITORY}" \
+            --signer-workflow "${RELEASE_WORKFLOW}" \
+            --source-ref "${source_ref}" \
+            --deny-self-hosted-runners \
+            >/dev/null 2>"${tmp_dir}/gh.err" || gh_status=$?
+        if [ "${gh_status}" -eq 0 ]; then
+            return
+        fi
+        if [ "${gh_status}" -eq 4 ]; then
+            gh_problem="the GitHub CLI (gh) is not logged in"
+            return
+        fi
+    done
+    cat "${tmp_dir}/gh.err" >&2
+    die "the build attestation of ${archive} does not match the release workflow of ${REPOSITORY}"
+}
+
+verify_attestation() {
+    if ! older_than "${LAST_UNATTESTED}" "${tag}"; then
+        no_attestation="lucash ${tag} has no build attestation, because attestations start after v${LAST_UNATTESTED}"
+        [ -z "${require_attestation}" ] || die "${no_attestation}"
+        say "note: ${no_attestation}"
+        return
+    fi
+    find_gh
+    if [ -z "${gh_problem}" ]; then
+        check_attestation
+    fi
+    if [ -z "${gh_problem}" ]; then
+        say "verified the build attestation of ${archive}"
+        return
+    fi
+    [ -z "${require_attestation}" ] || die "cannot check the build attestation: ${gh_problem}"
+    say "note: ${gh_problem}, so the script did not check the build attestation. A logged-in gh also checks that the release workflow built the archive."
+}
+
 stage() {
     cp "${tmp_dir}/$1" "$2" || die "cannot write to ${install_dir}"
     chmod 755 "$2"
@@ -197,6 +279,7 @@ main() {
     trap 'exit 130' INT
     trap 'exit 143' TERM
     download_archive
+    verify_attestation
     install_binaries
     check_path
 }

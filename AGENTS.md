@@ -45,6 +45,7 @@ The example check compares only the exit status of `lsc`. Before you change a `c
 - It is POSIX sh. `tests/install-script.test.ts` runs it with `sh`, `dash`, and `bash`, with a stub `curl` and a stub `uname`, so the tests use no network. The tests also run `shellcheck` when it is installed.
 - It reads the newest release one time, so that the archive and the checksum file come from the same release.
 - It checks the SHA-256 hash, then runs `lucash --version` and `lsc --version` from the archive, before it changes a file in the install folder. A rename puts each binary in place.
+- When `gh` is logged in, it checks the build attestation with `gh attestation verify`, for the signer workflow `cardmagic/lucash/.github/workflows/lucash-release.yml` and the source ref `refs/tags/TAG` or, for a rebuild, `refs/heads/main`. A failed check stops the install. `--require-attestation` also stops when `gh` is missing or not logged in. `LAST_UNATTESTED` names the newest release without an attestation, because the release workflow attests only releases after it.
 - The targets in `detect_target` must match the matrix of `.github/workflows/lucash-release.yml` in the lucash repo. When the release workflow adds a target, add it to the script and to its tests.
 - After a change, also run the script for real into a scratch folder: `sh public/install.sh --dir "$(mktemp -d)"`.
 - Put each change that a reader can see under `## Unreleased` in `CHANGELOG.md`.
