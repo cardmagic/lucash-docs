@@ -1,6 +1,6 @@
 # Agent guide for lucash-docs
 
-This repo builds https://lucash.org, the site of lucash: a regular old bash shell with modern progressive typing. The source of lucash is https://github.com/cardmagic/lucash.
+This repo builds https://lucash.org, the site of lucash: a regular old bash shell with modern gradual typing. The source of lucash is https://github.com/cardmagic/lucash.
 
 ## Commands
 

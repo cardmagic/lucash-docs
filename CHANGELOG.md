@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use gradual typing in the tagline and related text.
 - Add a page for typed variables (`local`, `declare`, `typeset`, and `readonly` with a type), and a page for packages (`gh:` and `git:` imports, `lv`, `lvx`, `lucash.lock`, the module proxy, and the checksum log).
 - Show return values of typed functions, `result` for each return type in contracts, `$( … )` in lucash strings, the new strict rules, and `lsc --help` and `lsc --version`.
 - Install: Homebrew installs release binaries and four commands. Add the archive steps with the latest-release URLs and the checksum check, and the `lv` and `lvx` symlinks for archive and cargo installs.

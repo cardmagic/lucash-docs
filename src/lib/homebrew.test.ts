@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { homebrewText, homebrewVersion } from "./homebrew";
 
 const FORMULA = `class Lucash < Formula
-  desc "Regular old bash shell with modern progressive typing"
+  desc "Regular old bash shell with modern gradual typing"
   homepage "https://github.com/cardmagic/lucash"
   url "https://github.com/cardmagic/lucash/archive/refs/tags/v0.1.0.tar.gz"
   sha256 "51945d2d4cb517d02ea67e4e36e335f18608d9aebfae1bc6ea1e6b041f752963"

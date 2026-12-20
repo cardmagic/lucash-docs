@@ -34,7 +34,7 @@ export const GET: APIRoute = async () => {
   const docs = DOCS.map(([id, title, text]) => `- [${title}](${SITE_URL}/docs/${id}/): ${text}`).join("\n");
   const body = `# lucash
 
-> Lucash is a regular old bash shell with modern progressive typing. Each bash script is a lucash script. A user adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, and the runtime checks a declared type where outside data comes in.
+> Lucash is a regular old bash shell with modern gradual typing. Each bash script is a lucash script. A user adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, and the runtime checks a declared type where outside data comes in.
 
 Facts:
 
