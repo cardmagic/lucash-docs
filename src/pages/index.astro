@@ -164,7 +164,7 @@ const projects = [
 const faqs = [
   {
     question: "Does lucash run my bash script?",
-    answer: `Lucash reads plain bash as bash. The new keywords, such as const and var, change only lines that bash rejects as a syntax error or reads as a call to an unknown command. Bash compatibility is not complete yet. Lucash runs a bash test suite in real bash and in lucash and compares the results. ${compat ? `${compatText(compat)} ` : ""}The Bash compatibility section of this page lists the areas that do not pass yet.`,
+    answer: `Lucash syntax starts only after a lucash keyword, such as const or var, so lucash reads most bash scripts as bash. A bash command with the name of a keyword, such as a function named const, reads as lucash, and lucash --posix-bash turns the keywords off. Bash compatibility is not complete yet. Lucash runs a bash test suite in real bash and in lucash and compares the results. ${compat ? `${compatText(compat)} ` : ""}The Bash compatibility section of this page lists the areas that do not pass yet.`,
   },
   {
     question: "Does lucash compile to bash?",
@@ -313,7 +313,7 @@ const faqJson = {
       </li>
       <li class="rounded-lg border border-line bg-card p-6">
         <h3 class="font-semibold">Plain bash is valid lucash</h3>
-        <p class="mt-2 text-sm text-muted">The lucash keywords change only lines that bash cannot run, so lucash reads a bash script as bash. You add types to one function at a time, and you do not rewrite the script in a new language. Bash compatibility is not complete yet: read the <a href="#compatibility" class="text-accent hover:underline">score</a>.</p>
+        <p class="mt-2 text-sm text-muted">Lucash syntax starts only after a lucash keyword, so lucash reads most bash scripts as bash. You add types to one function at a time, and you do not rewrite the script in a new language. Bash compatibility is not complete yet: read the <a href="#compatibility" class="text-accent hover:underline">score</a>.</p>
       </li>
       <li class="rounded-lg border border-line bg-card p-6">
         <h3 class="font-semibold">Checks before and during the run</h3>
