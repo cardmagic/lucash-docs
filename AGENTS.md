@@ -80,3 +80,12 @@ The deploy hook "lucash release" also builds `main`. The `rebuild-site` job of t
 `fnox exec -- pnpm run deploy` still deploys by hand.
 
 The domain is not in `wrangler.json`. OpenTofu in `cardmagic/cf-salt` owns it, in `tf/cloudflare/lucash_org.tf`: the Workers custom domain lucash.org, the redirect from www.lucash.org to the apex, and Always Use HTTPS. Do not add `routes` to `wrangler.json`.
+
+## Analytics
+
+Each page loads Google Analytics 4, the same way as rubyclassifier.com: `gtag.js` and an inline script in `BaseLayout.astro`.
+
+- The property is "lucash.org" (property 571120240) in the Google Analytics account "Craftsman Founder". Its one web stream, "lucash.org", has the measurement ID in `src/lib/analytics.ts`.
+- play.lucash.org sends to the same stream, so one report shows both hosts. Use the hostname dimension to tell them apart. The embed page in the hero sends nothing, so a visit to the home page does not count as a playground visit.
+- `gtag.js` and the collect endpoint send `Cross-Origin-Resource-Policy: cross-origin`, so the isolated home page can load them.
+
