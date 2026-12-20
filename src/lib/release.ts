@@ -91,7 +91,25 @@ export function isRelease(value: unknown): value is Release {
   );
 }
 
+function targetOf(archive: string): string {
+  return archive.replace(/^lucash-/, "").replace(/\.tar\.gz$/, "");
+}
+
+function isWasi(archive: ReleaseArchive): boolean {
+  return targetOf(archive.name).startsWith("wasm32-wasi");
+}
+
 export function platformName(archive: string): string {
-  const target = archive.replace(/^lucash-/, "").replace(/\.tar\.gz$/, "");
+  const target = targetOf(archive);
   return PLATFORMS[target] ?? target;
+}
+
+/** The archives that install on a system. The WebAssembly archive is not one of them. */
+export function nativeArchives(archives: ReleaseArchive[]): ReleaseArchive[] {
+  return archives.filter((archive) => !isWasi(archive));
+}
+
+/** The archive with lucash.wasm and lsc.wasm for a WASI runtime. */
+export function wasiArchive(archives: ReleaseArchive[]): ReleaseArchive | undefined {
+  return archives.find(isWasi);
 }

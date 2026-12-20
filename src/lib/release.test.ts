@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isRelease, latestRelease, platformName, releaseText } from "./release";
+import { isRelease, latestRelease, nativeArchives, platformName, releaseText, wasiArchive } from "./release";
 
 const RELEASE_JSON = {
   tag_name: "v0.2.0",
@@ -128,5 +128,33 @@ describe("platformName", () => {
       "Linux, ARM64",
       "riscv64gc-unknown-linux-gnu",
     ]);
+  });
+});
+
+describe("nativeArchives and wasiArchive", () => {
+  const archive = (target: string) => ({
+    name: `lucash-${target}.tar.gz`,
+    url: `https://example.invalid/lucash-${target}.tar.gz`,
+    checksumUrl: `https://example.invalid/lucash-${target}.sha256`,
+  });
+  const archives = [
+    archive("aarch64-apple-darwin"),
+    archive("wasm32-wasip2"),
+    archive("x86_64-unknown-linux-gnu"),
+  ];
+
+  it("keeps the archives that install on a system, in the order of the release", () => {
+    expect(nativeArchives(archives).map((entry) => entry.name)).toEqual([
+      "lucash-aarch64-apple-darwin.tar.gz",
+      "lucash-x86_64-unknown-linux-gnu.tar.gz",
+    ]);
+  });
+
+  it("finds the WebAssembly archive for WASI", () => {
+    expect(wasiArchive(archives)?.name).toBe("lucash-wasm32-wasip2.tar.gz");
+  });
+
+  it("gives no WebAssembly archive when the release has none", () => {
+    expect(wasiArchive([archive("aarch64-apple-darwin")])).toBeUndefined();
   });
 });

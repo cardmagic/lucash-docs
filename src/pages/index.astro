@@ -10,7 +10,7 @@ import VersionNote from "../components/VersionNote.astro";
 import { buildCompat } from "../lib/build-compat";
 import { buildRelease } from "../lib/build-release";
 import { CASES_PATH, compatPercent, compatText, openAreas } from "../lib/compat";
-import { platformName } from "../lib/release";
+import { nativeArchives, platformName, wasiArchive } from "../lib/release";
 import {
   CONTRACTS_SINCE,
   DESCRIPTION,
@@ -20,11 +20,14 @@ import {
   INSTALL_SCRIPT_COMMAND,
   NEW_ISSUE_URL,
   PACKAGES_SINCE,
+  PLAYGROUND_URL,
   REPOSITORY_URL,
   SPEC_URL,
 } from "../lib/site";
 
 const release = await buildRelease();
+const systemArchives = release ? nativeArchives(release.archives) : [];
+const wasi = release ? wasiArchive(release.archives) : undefined;
 const compat = await buildCompat();
 const areas = compat ? openAreas(compat, 8) : [];
 const casesUrl = `${REPOSITORY_URL}/tree/${compat?.ref ?? "main"}/${CASES_PATH}`;
@@ -427,7 +430,7 @@ const faqJson = {
         </p>
       </div>
       {
-        release && release.archives.length > 0 ? (
+        release && systemArchives.length > 0 ? (
           <div class="mt-8 max-w-3xl">
             <h3 class="text-xl font-semibold">The archives of {release.tag}</h3>
             <p class="mt-2 text-muted">
@@ -443,7 +446,7 @@ const faqJson = {
                   </tr>
                 </thead>
                 <tbody>
-                  {release.archives.map((archive) => (
+                  {systemArchives.map((archive) => (
                     <tr class="border-t border-line">
                       <td class="px-4 py-3">{platformName(archive.name)}</td>
                       <td class="px-4 py-3 font-mono"><a href={archive.url} class="text-accent hover:underline">{archive.name}</a></td>
@@ -453,6 +456,11 @@ const faqJson = {
                 </tbody>
               </table>
             </div>
+            {wasi && (
+              <p class="mt-3 text-sm text-muted">
+                The release also has <a href={wasi.url} class="font-mono text-accent hover:underline">{wasi.name}</a>{wasi.checksumUrl && <> (<a href={wasi.checksumUrl} class="text-accent hover:underline">.sha256</a>)</>}, with lucash.wasm and lsc.wasm for a WASI runtime, such as wasmtime. The <a href={PLAYGROUND_URL} class="text-accent hover:underline">playground</a> runs these files in your browser.
+              </p>
+            )}
           </div>
         ) : (
           <p data-release-notice hidden class="mt-8 max-w-3xl text-muted">
