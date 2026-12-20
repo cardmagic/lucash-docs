@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Use the new GitHub location for lucash. Check the original build attestation for v0.5.0.
-
+- List only the archives for macOS and Linux in the install table. Name the WebAssembly archive for WASI in its own line, because it does not install on a system.
 - Add Google Analytics 4 to each page, in the property "lucash.org". play.lucash.org uses the same web stream.
 - Put an interactive lucash shell from https://play.lucash.org in the hero of the home page, in place of the sample code. The sample code shows when the browser cannot run the shell. Add Playground to the top nav, and a link under the shell that opens the full playground. Remove `$ lucash script.lsh` above the tagline.
 - The install script checks the build attestation of the archive when `gh` is logged in, for releases after v0.4.0. `--require-attestation` stops the install when the script cannot check it.
