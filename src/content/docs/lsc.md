@@ -9,8 +9,8 @@ order: 11
 `lsc` checks each file that you give it. It does not run the files.
 
 ```console
-$ lsc check-hosts deploy.lsh
-check-hosts:6:12: error: argument 2 of `check` must be a number, but "http" is not a number
+$ lsc check-hosts.lsh deploy.lsh
+check-hosts.lsh:7:12: error: argument 2 of `check` must be a number, but "http" is not a number
 ```
 
 Each error is one line: the file, the line, the column, and the message. The format is the same as the errors of `tsc`, so editors and CI tools can read it.

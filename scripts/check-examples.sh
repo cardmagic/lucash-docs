@@ -49,18 +49,30 @@ write_examples() {
     /^```bash/ {
       inside = 1
       count++
-      file = "example-" count ".lsh"
+      start = NR
+      lines = 0
       expected = 0
       for (i = 2; i <= NF; i++) {
-        if ($i ~ /^file=/) file = substr($i, 6)
         if ($i == "lsc-errors") expected = 1
       }
-      path = folder "/" file
-      print file "\t" expected "\t" NR > (folder "/.examples")
       next
     }
-    inside && /^```/ { inside = 0; close(path); next }
-    inside { print > path }
+    inside && /^```/ {
+      inside = 0
+      file = "example-" count ".lsh"
+      for (i = 1; i <= lines && i <= 3; i++) {
+        if (body[i] ~ /^# [A-Za-z0-9._-]+\.lsh$/) {
+          file = substr(body[i], 3)
+          break
+        }
+      }
+      path = folder "/" file
+      for (i = 1; i <= lines; i++) print body[i] > path
+      close(path)
+      print file "\t" expected "\t" start > (folder "/.examples")
+      next
+    }
+    inside { body[++lines] = $0 }
   ' "$page"
 }
 

@@ -12,8 +12,9 @@ A typed function can have a contract. Put each clause on its own line between th
 - `requires condition`: each call must meet the condition. The condition can use the parameters.
 - `ensures condition`: the function must meet the condition when it returns.
 
-```bash file=scale-web lsc-errors
+```bash lsc-errors
 #!/usr/bin/env lucash
+# scale-web.lsh
 function scale(service: string, replicas: number): boolean
   requires service != ""
   requires replicas >= 1 && replicas <= 20
@@ -47,14 +48,15 @@ The runtime checks each clause at each call. Each broken clause stops the script
 A broken `requires` clause is the fault of the caller, so the error is at the call. The line of the clause is in parentheses:
 
 ```console
-$ lucash scale-web
+$ lucash scale-web.lsh
 scaled web to 3
-scale-web:11: error: call of `scale` breaks `requires replicas >= 1 && replicas <= 20` (line 4)
+scale-web.lsh:12: error: call of `scale` breaks `requires replicas >= 1 && replicas <= 20` (line 5)
 ```
 
 A broken `ensures` clause is the fault of the function, so the error is at the clause. The error gives the status of the body:
 
-```bash file=backup.lsh
+```bash
+# backup.lsh
 function backup(path: string): boolean
   requires path != ""
   ensures result
@@ -69,13 +71,14 @@ echo "not reached"
 
 ```console
 $ lucash backup.lsh
-backup.lsh:3: error: `backup` breaks `ensures result` (status 1)
+backup.lsh:4: error: `backup` breaks `ensures result` (status 1)
 ```
 
 For a return type that is not `boolean`, `result` is the output. This function must return a port higher than its argument:
 
-```bash file=next-port
+```bash
 #!/usr/bin/env lucash
+# next-port.lsh
 function next_port(start: number): number
   ensures result > start
 {
@@ -86,9 +89,9 @@ next_port 8080
 ```
 
 ```console
-$ lucash next-port
+$ lucash next-port.lsh
 8080
-next-port:3: error: `next_port` breaks `ensures result > start` (status 0)
+next-port.lsh:4: error: `next_port` breaks `ensures result > start` (status 0)
 ```
 
 ## Checks before the run
@@ -96,15 +99,16 @@ next-port:3: error: `next_port` breaks `ensures result > start` (status 0)
 `lsc` finds a broken `requires` clause before the script runs when the arguments of the call are literal text:
 
 ```console
-$ lsc scale-web
-scale-web:11:1: error: call of `scale` breaks `requires replicas >= 1 && replicas <= 20` (line 4)
+$ lsc scale-web.lsh
+scale-web.lsh:12:1: error: call of `scale` breaks `requires replicas >= 1 && replicas <= 20` (line 5)
 ```
 
 `lsc` knows strings with parameters in them, such as `"$dir/bin"`, `length`, and the string methods `startsWith`, `endsWith`, `includes`, `trim`, `toUpperCase`, and `toLowerCase`. It skips a clause with another method, an index, `?.`, a call, or a command substitution.
 
 `lsc` also reports a clause that cannot work, at each level except `off`:
 
-```bash file=cleanup.lsh lsc-errors
+```bash lsc-errors
+# cleanup.lsh
 function cleanup(path: string)
   requires count > 0
   requires status == 0
@@ -116,9 +120,9 @@ function cleanup(path: string)
 
 ```console
 $ lsc cleanup.lsh
-cleanup.lsh:2:12: error: `count` is not a parameter of `cleanup`
-cleanup.lsh:3:12: error: a `requires` clause cannot use `status`: the body has not run
-cleanup.lsh:4:11: error: `result` needs a return type
+cleanup.lsh:3:12: error: `count` is not a parameter of `cleanup`
+cleanup.lsh:4:12: error: a `requires` clause cannot use `status`: the body has not run
+cleanup.lsh:5:11: error: `result` needs a return type
 ```
 
 ## Limits

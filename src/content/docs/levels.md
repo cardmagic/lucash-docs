@@ -21,9 +21,10 @@ At `strict` and `strong`, lucash checks the whole file before it runs. If `lsc` 
 
 Put `# typed: strict` or `# typed: strong` on line 1, or on line 2 after the shebang. Bash reads the line as a comment.
 
-```bash file=strict-hosts lsc-errors
+```bash lsc-errors
 #!/usr/bin/env lucash
 # typed: strict
+# strict-hosts.lsh
 check() {
   curl -sf "http://$1:$2/health" > /dev/null
 }
@@ -33,10 +34,10 @@ check web1 "$port"
 ```
 
 ```console
-$ lucash strict-hosts
-strict-hosts:3:1: error: function `check` has no typed signature
-strict-hosts:7:1: error: `port` has no declared type; declare it with var or const
-lucash: strict-hosts is strict and has 2 type errors. No line ran.
+$ lucash strict-hosts.lsh
+strict-hosts.lsh:4:1: error: function `check` has no typed signature
+strict-hosts.lsh:8:1: error: `port` has no declared type; declare it with var or const
+lucash: strict-hosts.lsh is strict and has 2 type errors. No line ran.
 ```
 
 ## Strict rules
@@ -47,9 +48,10 @@ lucash: strict-hosts is strict and has 2 type errors. No line ran.
 - A typed function uses its parameter names, not `$1` to `$9`, `${N}`, `$@`, or `$*`. `$0` and `$#` are allowed.
 - An environment variable gets a type where the file reads it first, for example `const region: string = "$REGION"`. Later reads need no type. An environment variable is an uppercase name that the file does not declare or set. Shell variables such as `HOME`, `PATH`, and `IFS` have types already.
 
-```bash file=strict-deploy lsc-errors
+```bash lsc-errors
 #!/usr/bin/env lucash
 # typed: strict
+# strict-deploy.lsh
 function deploy(host: string, port: number) {
   echo "deploying $1 to $REGION"
   local tries=3
@@ -60,18 +62,19 @@ deploy web1 8080
 ```
 
 ```console
-$ lucash strict-deploy
-strict-deploy:4:8: error: `REGION` comes from the environment; give it a type where the file reads it first, as in `const region: string = "$REGION"`
-strict-deploy:4:8: error: a typed function uses its parameter names, not `$1`
-strict-deploy:5:9: error: `tries` has no declared type; add one, as in `local tries: string`
-lucash: strict-deploy is strict and has 3 type errors. No line ran.
+$ lucash strict-deploy.lsh
+strict-deploy.lsh:5:8: error: `REGION` comes from the environment; give it a type where the file reads it first, as in `const region: string = "$REGION"`
+strict-deploy.lsh:5:8: error: a typed function uses its parameter names, not `$1`
+strict-deploy.lsh:6:9: error: `tries` has no declared type; add one, as in `local tries: string`
+lucash: strict-deploy.lsh is strict and has 3 type errors. No line ran.
 ```
 
 The fixed file:
 
-```bash file=strict-deploy-fixed
+```bash
 #!/usr/bin/env lucash
 # typed: strict
+# strict-deploy-fixed.lsh
 const region: string = "$REGION"
 
 function deploy(host: string, port: number) {
@@ -93,15 +96,17 @@ deploy web1 8080
 
 The rules apply at each depth, also in `$( … )` and `<( … )`.
 
-```bash file=hosts.lsh
+```bash
+# hosts.lsh
 export function check(host: string, port: number = 80): boolean {
   curl -sf "http://$host:$port/health" > /dev/null
 }
 ```
 
-```bash file=strong-hosts lsc-errors
+```bash lsc-errors
 #!/usr/bin/env lucash
 # typed: strong
+# strong-hosts.lsh
 import { check } from "./hosts.lsh"
 
 const hosts: string[] = ["web1", "web2"]
@@ -111,10 +116,10 @@ for (const host of hosts) {
 ```
 
 ```console
-$ lucash strong-hosts
-strong-hosts:3:1: error: module "./hosts.lsh" is not strict or strong; add `# typed: strict` to it
-strong-hosts:7:9: error: `$host` can split into words; put it in double quotes
-lucash: strong-hosts is strong and has 2 type errors. No line ran.
+$ lucash strong-hosts.lsh
+strong-hosts.lsh:4:1: error: module "./hosts.lsh" is not strict or strong; add `# typed: strict` to it
+strong-hosts.lsh:8:9: error: `$host` can split into words; put it in double quotes
+lucash: strong-hosts.lsh is strong and has 2 type errors. No line ran.
 ```
 
 To fix the file, add `# typed: strict` on line 1 of `hosts.lsh` or write `hosts.d.lsh`, and write `"$host"`.

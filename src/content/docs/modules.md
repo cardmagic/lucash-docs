@@ -8,18 +8,16 @@ order: 8
 
 `export` marks the public names of a file. `import` loads the file one time and binds only the names that it lists.
 
-`hosts.lsh`:
-
-```bash file=hosts.lsh
+```bash
+# hosts.lsh
 export function check(host: string, port: number = 80): boolean {
   curl -sf "http://$host:$port/health" > /dev/null
 }
 ```
 
-`check-hosts`:
-
-```bash file=check-hosts
+```bash
 #!/usr/bin/env lucash
+# check-web.lsh
 import { check } from "./hosts.lsh"
 
 check web1 8080 || echo "web1 is down" >&2
@@ -36,12 +34,14 @@ check web2 8081 || echo "web2 is down" >&2
 
 `import "./settings.lsh"` loads a module for its aliases, variables, and environment, and binds no names. The path starts with `./` or `../` and ends with `.lsh`.
 
-```bash file=settings.lsh
+```bash
+# settings.lsh
 export REGION=us-east-1
 retries=3
 ```
 
-```bash file=deploy.lsh
+```bash
+# deploy.lsh
 import "./settings.lsh"
 
 echo "region $REGION, retries $retries"
@@ -60,7 +60,8 @@ Each other function of a module stays private. Two modules can each have a funct
 
 `as` gives an import another name. `import * as` binds each export with a prefix:
 
-```bash file=rename.lsh
+```bash
+# rename.lsh
 import { check as check_host } from "./hosts.lsh"
 import * as hosts from "./hosts.lsh"
 
@@ -72,23 +73,25 @@ hosts.check web2 8081
 
 `lsc` reads the signatures of an imported module. It checks each call to an imported function, also after `as` and `import * as`. This script passes `http` as a port:
 
-```bash file=check-ports lsc-errors
+```bash lsc-errors
 #!/usr/bin/env lucash
+# check-ports.lsh
 import { check } from "./hosts.lsh"
 
 check web1 http
 ```
 
 ```console
-$ lsc check-ports
-check-ports:4:12: error: argument 2 of `check` must be a number, but "http" is not a number
+$ lsc check-ports.lsh
+check-ports.lsh:5:12: error: argument 2 of `check` must be a number, but "http" is not a number
 ```
 
 ## Declaration files
 
 A declaration file gives the types of the exports of a module, the same as a `.d.ts` file in TypeScript. The declaration file of `hosts.lsh` is `hosts.d.lsh`, in the same folder:
 
-```bash file=hosts.d.lsh
+```bash
+# hosts.d.lsh
 export function check(host: string, port: number): boolean
 ```
 
@@ -101,13 +104,15 @@ export function check(host: string, port: number): boolean
 
 A declaration file can also give the types of external commands, such as `nproc` or `sleep`. `lsc` reads the types. The runtime does not check the arguments or the output of an external command.
 
-```bash file=tools.d.lsh
+```bash
+# tools.d.lsh
 command nproc(): number
 command sleep(seconds: number): boolean
 ```
 
-```bash file=show-cores lsc-errors
+```bash lsc-errors
 #!/usr/bin/env lucash
+# show-cores.lsh
 import "./tools.d.lsh"
 
 function show() {
@@ -120,8 +125,8 @@ sleep soon
 ```
 
 ```console
-$ lsc show-cores
-show-cores:10:7: error: argument 1 of `sleep` must be a number, but "soon" is not a number
+$ lsc show-cores.lsh
+show-cores.lsh:11:7: error: argument 1 of `sleep` must be a number, but "soon" is not a number
 ```
 
 A file gets the commands of a declaration file in two ways:

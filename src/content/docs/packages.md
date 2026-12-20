@@ -9,8 +9,9 @@ since: "0.3.0"
 
 A package is a git repository with version tags, such as `v1.4.0`. An import names a package with `gh:` for GitHub or `git:` for each other git host, and a version range:
 
-```bash file=deploy-all
+```bash
 #!/usr/bin/env lucash
+# deploy-all.lsh
 import { retry } from "gh:acme/retry@^1"
 
 retry 3 ./deploy.sh web1
@@ -34,8 +35,12 @@ The first run fetches the highest tag that matches the range and keeps it in the
 A `needs` line states a command that the file needs. Lucash checks it before the first line of the file runs. Lucash does not install commands.
 
 ```bash
-needs jq ">=1.7"
+#!/usr/bin/env lucash
+# needs-jq.lsh
+needs jq ">=2"
 needs git
+
+jq --version
 ```
 
 - The forms are `needs NAME` and `needs NAME "RANGE"`. The line starts at the first column.
@@ -43,9 +48,11 @@ needs git
 - With a range, lucash runs `NAME --version` and reads the first version in the output.
 - If a check fails, lucash prints the error and an install hint. A script stops with status 2.
 
+This file needs jq 2 or a later version. On a computer with jq 1.8.2, the check fails, and no line of the file runs:
+
 ```console
 $ lucash needs-jq.lsh
-needs-jq.lsh:1: error: needs jq ">=99": jq --version gives 1.7.0; install a matching version with a package manager, such as brew, apt, or mise
+needs-jq.lsh:3: error: needs jq ">=2": jq --version gives 1.8.2; install a matching version with a package manager, such as brew, apt, or mise
 ```
 
 `lsc` reports a range that is not valid. `lsc` does not look for the command.
@@ -88,15 +95,15 @@ version = 1
 specifier = "gh:acme/retry@^1"
 version = "1.4.0"
 tag = "v1.4.0"
-commit = "996728aebaa20b76788d8173a164e93613f5255b"
-hash = "sha256:d996c0f1b2c73057ae825ee0f9017ee7e781bcd740caf28c6b458b766bc294e3"
+commit = "84e5966ae747e4c05dd1b1014e71fcc6b4fcbf9c"
+hash = "sha256:385b0cdf78f9ec68cd78bd3d900145ac28a0fe707315945c6293a503a3ca0deb"
 ```
 
 Put both files in git. Each run of a script in the project uses the locked versions. If the files of a locked tag change, for example because its author moved the tag, the run stops:
 
 ```console
-$ lucash deploy-all
-deploy-all:2: error: cannot import "gh:acme/retry@^1": tag v1.4.0 of github.com/acme/retry has hash sha256:55e9c671863edc9ab38a8c40719159c5978cde6b1b9b7daf0eebcf76af2871b9, but lucash.lock has sha256:d996c0f1b2c73057ae825ee0f9017ee7e781bcd740caf28c6b458b766bc294e3
+$ lucash deploy-all.lsh
+deploy-all.lsh:3: error: cannot import "gh:acme/retry@^1": tag v1.4.0 of github.com/acme/retry has hash sha256:a93c0f6da6c2b3cc99e96b1afa24e3843d50dc5c1f30c2d6096e896bd2f42a0c, but lucash.lock has sha256:385b0cdf78f9ec68cd78bd3d900145ac28a0fe707315945c6293a503a3ca0deb
 ```
 
 A script outside a project has no lockfile. Lucash does not write a lockfile next to a single script, because the script can be in a shared folder such as `~/bin`.
@@ -127,14 +134,14 @@ After `lv sync`, the cache has each locked package. Then `--offline` or `LUCASH_
 ```console
 $ lv sync
 synced 2 packages
-$ lucash --offline deploy-all
+$ lucash --offline deploy-all.lsh
 ```
 
 Put `--offline` before the script name. After the script name, it is an argument of the script. If the cache does not have a package, the import stops:
 
 ```console
-$ lucash --offline deploy-all
-deploy-all:2: error: cannot import "gh:acme/retry@^1": the package is not in the cache, and lucash is offline; run `lv sync` while online
+$ lucash --offline deploy-all.lsh
+deploy-all.lsh:3: error: cannot import "gh:acme/retry@^1": the package is not in the cache, and lucash is offline; run `lv sync` while online
 ```
 
 ## Run the commands of a package
@@ -169,7 +176,8 @@ No match is an error. `--offline` and `LUCASH_PROXY=direct` are errors for `lv s
 
 A package needs only a git repository with a module and a version tag. There are no accounts, and there is no publish step. Put the module in `mod.lsh`:
 
-```bash file=mod.lsh
+```bash
+# mod.lsh
 export function retry(times: number, ...command: string[]): boolean {
   local attempt: number = 1
   until "${command[@]}"; do
@@ -246,8 +254,8 @@ A script can set these variables before its imports. `lsc`, `lv`, and `lvx` read
 `lsc` reads packages from the lockfile and the cache only. It never uses the network, and it never writes a file. It checks each call to a function of a package with the signature in the package:
 
 ```console
-$ lsc deploy-all
-deploy-all:2:1: error: cannot import "gh:acme/retry@^1": the package is not in the cache; run `lv sync`
+$ lsc deploy-all.lsh
+deploy-all.lsh:3:1: error: cannot import "gh:acme/retry@^1": the package is not in the cache; run `lv sync`
 ```
 
 An import at the interactive prompt uses the project of the current folder.

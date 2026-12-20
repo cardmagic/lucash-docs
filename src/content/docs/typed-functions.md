@@ -39,6 +39,7 @@ check web1 8080 || echo "web1 is down" >&2
 `lsc` checks each argument that is literal text. This script passes `http` as a port:
 
 ```bash lsc-errors
+# check-hosts.lsh
 function check(host: string, port: number = 80): boolean {
   curl -sf "http://$host:$port/health" > /dev/null
 }
@@ -50,8 +51,8 @@ check web1 http
 `lsc` finds the error before the script runs:
 
 ```console
-$ lsc check-hosts
-check-hosts:6:12: error: argument 2 of `check` must be a number, but "http" is not a number
+$ lsc check-hosts.lsh
+check-hosts.lsh:7:12: error: argument 2 of `check` must be a number, but "http" is not a number
 ```
 
 ## Checks during the run
@@ -59,6 +60,7 @@ check-hosts:6:12: error: argument 2 of `check` must be a number, but "http" is n
 `lsc` cannot see the value of a variable or the output of a command. Thus the runtime also checks each `number` parameter when the function starts. A wrong value stops the script with status 2:
 
 ```bash
+# wait.lsh
 function wait_for(seconds: number) {
   sleep "$seconds"
 }
@@ -70,7 +72,7 @@ echo "not reached"
 
 ```console
 $ lucash wait.lsh
-wait.lsh:6: error: argument 1 of `wait_for` must be a number, but "soon" is not a number
+wait.lsh:7: error: argument 1 of `wait_for` must be a number, but "soon" is not a number
 $ echo $?
 2
 ```
@@ -107,8 +109,9 @@ A function name can have a hyphen after its first character, as in bash, for exa
 
 A typed function returns its standard output, the value that `$(name args)` gives. The return type `boolean` is different: it is the exit status, as for each bash command.
 
-```bash file=connect
+```bash
 #!/usr/bin/env lucash
+# connect.lsh
 function port_of(service: string): number {
   case "$service" in
     https) echo 443 ;;
@@ -129,14 +132,15 @@ connect gopher
 The runtime checks the value where a [typed variable](/docs/typed-variables/) takes it:
 
 ```console
-$ lucash connect
+$ lucash connect.lsh
 connecting to port 443
-connect:11: error: `port` must be a number, but "unknown" is not a number
+connect.lsh:12: error: `port` must be a number, but "unknown" is not a number
 ```
 
 `lsc` compares the return type of the function with the type of the variable before the run:
 
-```bash file=lookup lsc-errors
+```bash lsc-errors
+# lookup.lsh
 function host_of(service: string): string {
   echo "$service.example.com"
 }
@@ -148,8 +152,8 @@ function connect(service: string) {
 ```
 
 ```console
-$ lsc lookup
-lookup:6:3: error: `port` must be a number, but `host_of` returns a string
+$ lsc lookup.lsh
+lookup.lsh:7:3: error: `port` must be a number, but `host_of` returns a string
 ```
 
 ## Optional parameters

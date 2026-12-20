@@ -163,7 +163,8 @@ Lucash finds the end of a brace block by the bash rules for words. A `}` in quot
 
 A function can take a block as its last argument. The function decides when the block runs, and how often. The last parameter has the type `block`.
 
-```bash file=retry.lsh
+```bash
+# retry.lsh
 export function retry(times: number, body: block): boolean {
   for ((attempt = 1; attempt <= times; attempt++)); do
     "$body" && return 0
@@ -172,8 +173,9 @@ export function retry(times: number, body: block): boolean {
 }
 ```
 
-```bash file=run-retry
+```bash
 #!/usr/bin/env lucash
+# run-retry.lsh
 import { retry } from "./retry.lsh"
 
 retry 2 do

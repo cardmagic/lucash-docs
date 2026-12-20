@@ -47,20 +47,22 @@ If the expression is not valid, or its value is not a `boolean`, the runtime pri
 
 ```bash
 #!/usr/bin/env lucash
+# if-number.lsh
 if (1) {
   echo "x"
 }
 ```
 
 ```console
-$ lucash if-bad.lsh
-if-bad.lsh:2: error: the condition `1` gives a number, not a boolean
+$ lucash if-number.lsh
+if-number.lsh:3: error: the condition `1` gives a number, not a boolean
 ```
 
 `lsc` reports a condition that is not a valid expression:
 
 ```bash lsc-errors
 #!/usr/bin/env lucash
+# if-bad.lsh
 if (1 +) {
   echo "x"
 }
@@ -68,7 +70,7 @@ if (1 +) {
 
 ```console
 $ lsc if-bad.lsh
-if-bad.lsh:2:5: error: cannot read the condition: the expression ends too early
+if-bad.lsh:3:5: error: cannot read the condition: the expression ends too early
 ```
 
 `lsc` also [narrows a type](/docs/types/#narrow-a-type) in an `if` branch.

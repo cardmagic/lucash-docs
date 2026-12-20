@@ -9,8 +9,9 @@ since: "0.3.0"
 
 Put a type after the name in `local`, `declare`, `typeset`, or `readonly`. The `= value` part is optional:
 
-```bash file=ports lsc-errors
+```bash lsc-errors
 #!/usr/bin/env lucash
+# ports.lsh
 declare port: number = 8080
 readonly limit: number = 10
 port=9090
@@ -32,9 +33,9 @@ The type stays with the variable for its life. The runtime checks the first valu
 A value of the wrong type never lands. In a script, the runtime prints the error and stops the script with status 2:
 
 ```console
-$ lucash ports
+$ lucash ports.lsh
 port 9090
-ports:6: error: `port` must be a number, but "http" is not a number
+ports.lsh:7: error: `port` must be a number, but "http" is not a number
 ```
 
 At an interactive prompt, the command fails with status 2, and the variable keeps its old value. If the first value is wrong, the variable is not set.
@@ -46,22 +47,23 @@ A typed `var` gets the same check. `const` and `var` are on the [data page](/doc
 `lsc` checks a literal value in the declaration and in a later plain assignment to the name:
 
 ```console
-$ lsc ports
-ports:6:1: error: `port` must be a number, but "http" is not a number
+$ lsc ports.lsh
+ports.lsh:7:1: error: `port` must be a number, but "http" is not a number
 ```
 
 `lsc` cannot see a value from a command or from `read`. The runtime checks that value when the script runs:
 
-```bash file=answer
+```bash
 #!/usr/bin/env lucash
+# answer.lsh
 declare count: number = 0
 read -r count <<< "forty"
 echo "not reached"
 ```
 
 ```console
-$ lucash answer
-answer:3: error: `count` must be a number, but "forty" is not a number
+$ lucash answer.lsh
+answer.lsh:4: error: `count` must be a number, but "forty" is not a number
 ```
 
 ## Text that each type accepts
@@ -75,8 +77,9 @@ answer:3: error: `count` must be a number, but "forty" is not a number
 
 Space around a number does not count, so `$(wc -l < file)` is a number on macOS, where `wc` puts spaces before the count:
 
-```bash file=count-lines
+```bash
 #!/usr/bin/env lucash
+# count-lines.lsh
 declare total: number = 0
 
 function count(file: string) {

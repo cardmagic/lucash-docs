@@ -77,13 +77,14 @@ A union takes the first member that accepts the text. Thus `string | number` wit
 
 ```bash lsc-errors
 #!/usr/bin/env lucash
+# unknown.lsh
 var value: unknown = 3
 const n: number = value
 ```
 
 ```console
 $ lsc unknown.lsh
-unknown.lsh:3:1: error: `n` must be a number, but the value is unknown
+unknown.lsh:4:1: error: `n` must be a number, but the value is unknown
 ```
 
 ## Narrow a type
@@ -106,13 +107,14 @@ Without the check, `lsc` reports the assignment:
 
 ```bash lsc-errors
 #!/usr/bin/env lucash
+# narrow.lsh
 var port: number | null = 8080
 const next: number = port
 ```
 
 ```console
 $ lsc narrow.lsh
-narrow.lsh:3:1: error: `next` must be a number, but the value is number | null
+narrow.lsh:4:1: error: `next` must be a number, but the value is number | null
 ```
 
 - `} else {` narrows with the opposite condition.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Give each example script a name that ends in `.lsh`, and show the name in a comment in the script, so that readers know which file a command runs. The example check reads the name from the comment.
 - Document expressions and `${name@J}`, types and narrowing in `lsc`, blocks on calls, `if` and `while`, `needs`, command declarations in `.d.lsh`, `lv search`, `retract`, `lv lucash install`, and `--posix-bash`.
 - Add a types page and a control-flow page.
 - Correct the notes that the runtime checks only `number` parameters, that a `number` refuses space around the text, and that lucash has only `filter`, `startsWith`, and `each`.

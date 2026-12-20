@@ -24,7 +24,9 @@ The example check compares only the exit status of `lsc`. Before you change a `c
 
 - Write all text in ASD-STE100 Simplified Technical English.
 - Each lucash example must run on the newest commit of lucash `main`. Run it with `lucash` and `lsc` before you publish it.
-- A docs example in a `bash` fence gets checked by `lsc`. Add `file=NAME` to the fence to give the example a file name, so that another example on the same page can import it. Add `lsc-errors` when the example must have type errors.
+- A docs example in a `bash` fence gets checked by `lsc`. Add `lsc-errors` to the fence when the example must have type errors.
+- A whole file gets a comment line with its name, such as `# check-hosts.lsh`. The comment goes on line 1, after the shebang, or after a `# typed:` line, because `# typed:` must be on line 1 or 2. Readers see the name, and the example check uses it as the file name, so that a command or an import on the same page can name the file. Script names end in `.lsh`.
+- The comment moves the other lines down by one, so copy the line numbers of a `console` block from a real run.
 - Use `console` for terminal sessions and `sh` for commands that are not lucash code.
 - Never type the current lucash version. The site reads each install source at build time and again in the browser:
   - `src/lib/homebrew.ts` reads the tag in the Homebrew formula (`cardmagic/homebrew-tap`, `Formula/lucash.rb`).

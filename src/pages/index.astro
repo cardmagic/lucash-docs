@@ -19,15 +19,16 @@ const plainBash = `check() {
 
 check web1 8080 || echo "web1 is down" >&2`;
 
-const typedFunction = `function check(host: string, port: number = 80): boolean {
+const typedFunction = `# check-hosts.lsh
+function check(host: string, port: number = 80): boolean {
   curl -sf "http://$host:$port/health" > /dev/null
 }
 
 check web1 8080 || echo "web1 is down" >&2
 check web1 http`;
 
-const lscError = `$ lsc check-hosts
-check-hosts:6:12: error: argument 2 of \`check\` must be a number, but "http" is not a number`;
+const lscError = `$ lsc check-hosts.lsh
+check-hosts.lsh:7:12: error: argument 2 of \`check\` must be a number, but "http" is not a number`;
 
 const typedData = `#!/usr/bin/env lucash
 const hosts: string[] = ["web1", "web2", "db1"]
@@ -46,7 +47,9 @@ for (const host of hosts) {
 const web = hosts.filter(h => h.startsWith("web"))
 web.each { |h| ./deploy.sh "$h" }`;
 
-const contract = `function scale(service: string, replicas: number): boolean
+const contract = `#!/usr/bin/env lucash
+# scale-web.lsh
+function scale(service: string, replicas: number): boolean
   requires service != ""
   requires replicas >= 1 && replicas <= 20
   ensures result || status == 3
@@ -57,9 +60,9 @@ const contract = `function scale(service: string, replicas: number): boolean
 scale web 3
 scale web 0`;
 
-const contractError = `$ lucash scale-web
+const contractError = `$ lucash scale-web.lsh
 scaled web to 3
-scale-web:11: error: call of \`scale\` breaks \`requires replicas >= 1 && replicas <= 20\` (line 4)`;
+scale-web.lsh:12: error: call of \`scale\` breaks \`requires replicas >= 1 && replicas <= 20\` (line 5)`;
 
 const fromSource = `rustup update stable
 ${INSTALL_COMMAND}
@@ -76,6 +79,7 @@ ln -sf lucash ~/.local/bin/lv
 ln -sf lucash ~/.local/bin/lvx`;
 
 const packageScript = `#!/usr/bin/env lucash
+# deploy-all.lsh
 import { retry } from "gh:acme/retry@^1"
 
 retry 3 ./deploy.sh web1`;
@@ -84,7 +88,7 @@ const packageCommands = `$ lv add gh:acme/retry@^1
 added retry = "gh:acme/retry@^1" (1.4.0)
 $ lv sync
 synced 1 package
-$ lucash --offline deploy-all
+$ lucash --offline deploy-all.lsh
 $ lvx gh:acme/deploy@^2 web1
 deploying web1`;
 

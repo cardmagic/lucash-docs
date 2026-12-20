@@ -72,6 +72,7 @@ Each bash script is a lucash script. Put this text in a file named `hello.lsh`:
 
 ```bash
 #!/usr/bin/env lucash
+# hello.lsh
 function greet(name: string) {
   echo "hello $name"
 }
