@@ -40,11 +40,32 @@ case "$1" in
 esac
 `;
 
+const GH = `#!/bin/sh
+if [ "$1 $2 \${3:-}" = "attestation verify --help" ]; then
+  echo "  --signer-workflow string"
+  echo "  --source-ref string"
+  exit 0
+fi
+echo "$*" >>"$GH_LOG"
+if [ -n "\${FAKE_GH_PASS_REF:-}" ]; then
+  case " $* " in
+    *" --source-ref $FAKE_GH_PASS_REF "*) exit 0 ;;
+  esac
+  echo "gh: no attestation matched" >&2
+  exit 1
+fi
+status="\${FAKE_GH_STATUS:-0}"
+[ "$status" -eq 0 ] || echo "gh: verification failed" >&2
+exit "$status"
+`;
+
 interface Fixture {
   root: string;
   bin: string;
+  ghBin: string;
   releases: string;
   log: string;
+  ghLog: string;
   home: string;
 }
 
@@ -52,6 +73,7 @@ interface Run {
   status: number | null;
   stderr: string;
   urls: string[];
+  ghCalls: string[];
 }
 
 const roots: string[] = [];
@@ -70,13 +92,23 @@ function executable(path: string, text: string) {
 function fixture(): Fixture {
   const root = mkdtempSync(join(tmpdir(), "lucash-install-test-"));
   roots.push(root);
-  const paths = { root, bin: join(root, "stubs"), releases: join(root, "releases"), log: join(root, "curl.log"), home: join(root, "home") };
-  for (const folder of [paths.bin, paths.releases, paths.home]) {
+  const paths = {
+    root,
+    bin: join(root, "stubs"),
+    ghBin: join(root, "gh-stub"),
+    releases: join(root, "releases"),
+    log: join(root, "curl.log"),
+    ghLog: join(root, "gh.log"),
+    home: join(root, "home"),
+  };
+  for (const folder of [paths.bin, paths.ghBin, paths.releases, paths.home]) {
     mkdirSync(folder);
   }
   executable(join(paths.bin, "curl"), CURL);
   executable(join(paths.bin, "uname"), UNAME);
+  executable(join(paths.ghBin, "gh"), GH);
   writeFileSync(paths.log, "");
+  writeFileSync(paths.ghLog, "");
   return paths;
 }
 
@@ -101,6 +133,11 @@ function publish(paths: Fixture, tag: string, target: string, options: ReleaseOp
   writeFileSync(join(folder, `lucash-${target}.sha256`), `${hash}  ${archive}\n`);
 }
 
+interface GhOptions {
+  status?: number;
+  passRef?: string;
+}
+
 interface InstallOptions {
   shell?: string;
   latest?: string;
@@ -108,16 +145,21 @@ interface InstallOptions {
   arch?: string;
   path?: string[];
   env?: Record<string, string>;
+  gh?: GhOptions;
 }
 
 function install(paths: Fixture, args: string[], options: InstallOptions = {}): Run {
-  const { shell = "sh", latest, os = "Darwin", arch = "arm64", path = [], env = {} } = options;
+  const { shell = "sh", latest, os = "Darwin", arch = "arm64", path = [], env = {}, gh } = options;
+  const ghPath = gh ? [paths.ghBin] : [];
   const result = spawnSync(shell, [SCRIPT, ...args], {
     encoding: "utf8",
     env: {
-      PATH: [...path, paths.bin, "/usr/bin", "/bin"].join(":"),
+      PATH: [...path, ...ghPath, paths.bin, "/usr/bin", "/bin"].join(":"),
       HOME: paths.home,
       CURL_LOG: paths.log,
+      GH_LOG: paths.ghLog,
+      ...(gh?.status === undefined ? {} : { FAKE_GH_STATUS: String(gh.status) }),
+      ...(gh?.passRef ? { FAKE_GH_PASS_REF: gh.passRef } : {}),
       FAKE_RELEASES: paths.releases,
       FAKE_OS: os,
       FAKE_ARCH: arch,
@@ -125,8 +167,8 @@ function install(paths: Fixture, args: string[], options: InstallOptions = {}): 
       ...env,
     },
   });
-  const urls = readFileSync(paths.log, "utf8").split("\n").filter(Boolean);
-  return { status: result.status, stderr: result.stderr, urls };
+  const lines = (file: string) => readFileSync(file, "utf8").split("\n").filter(Boolean);
+  return { status: result.status, stderr: result.stderr, urls: lines(paths.log), ghCalls: lines(paths.ghLog) };
 }
 
 function version(command: string): string {
@@ -263,7 +305,7 @@ describe("install.sh", () => {
     const folder = join(paths.root, "bin");
 
     expect(install(paths, ["--dir", folder], { latest: "v9.9.9" }).stderr).toContain(`note: ${folder} is not in your PATH`);
-    expect(install(paths, ["--dir", folder], { latest: "v9.9.9", path: [folder] }).stderr).not.toContain("note:");
+    expect(install(paths, ["--dir", folder], { latest: "v9.9.9", path: [folder] }).stderr).not.toContain("is not in your PATH");
   });
 
   it("refuses an unknown option", () => {
@@ -284,6 +326,102 @@ describe("install.sh", () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh");
     expect(readFileSync(paths.log, "utf8")).toBe("");
+  });
+
+  describe("the build attestation", () => {
+    const VERIFY = (ref: string) =>
+      new RegExp(
+        `^attestation verify \\S+/lucash-aarch64-apple-darwin\\.tar\\.gz --repo cardmagic/lucash --signer-workflow cardmagic/lucash/\\.github/workflows/lucash-release\\.yml --source-ref ${ref} --deny-self-hosted-runners$`,
+      );
+
+    it("checks the attestation of the tag with gh before an install", () => {
+      const paths = fixture();
+      publish(paths, "v9.9.9", "aarch64-apple-darwin");
+      const folder = join(paths.root, "bin");
+
+      const run = install(paths, ["--dir", folder], { latest: "v9.9.9", gh: {} });
+
+      expect(run.status).toBe(0);
+      expect(run.ghCalls).toHaveLength(1);
+      expect(run.ghCalls[0]).toMatch(VERIFY("refs/tags/v9.9.9"));
+      expect(run.stderr).toContain("verified the build attestation of lucash-aarch64-apple-darwin.tar.gz");
+    });
+
+    it("accepts the attestation of a rebuild of the tag on main", () => {
+      const paths = fixture();
+      publish(paths, "v9.9.9", "aarch64-apple-darwin");
+
+      const run = install(paths, ["--dir", join(paths.root, "bin")], { latest: "v9.9.9", gh: { passRef: "refs/heads/main" } });
+
+      expect(run.status).toBe(0);
+      expect(run.ghCalls[1]).toMatch(VERIFY("refs/heads/main"));
+      expect(run.stderr).toContain("verified the build attestation");
+    });
+
+    it("stops, and installs nothing, when the attestation does not match", () => {
+      const paths = fixture();
+      publish(paths, "v9.9.9", "aarch64-apple-darwin");
+      const folder = join(paths.root, "bin");
+
+      const run = install(paths, ["--dir", folder], { latest: "v9.9.9", gh: { status: 1 } });
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("gh: verification failed");
+      expect(run.stderr).toContain("error: the build attestation of lucash-aarch64-apple-darwin.tar.gz does not match the release workflow of cardmagic/lucash");
+      expect(existsSync(folder)).toBe(false);
+    });
+
+    it("installs with a note when gh is not installed or not logged in", () => {
+      const paths = fixture();
+      publish(paths, "v9.9.9", "aarch64-apple-darwin");
+
+      const missing = install(paths, ["--dir", join(paths.root, "a")], { latest: "v9.9.9" });
+      const loggedOut = install(paths, ["--dir", join(paths.root, "b")], { latest: "v9.9.9", gh: { status: 4 } });
+
+      expect(missing.status).toBe(0);
+      expect(missing.stderr).toContain("note: the GitHub CLI (gh) is not installed, so the script did not check the build attestation");
+      expect(loggedOut.status).toBe(0);
+      expect(loggedOut.stderr).toContain("note: the GitHub CLI (gh) is not logged in, so the script did not check the build attestation");
+    });
+
+    it("stops with --require-attestation when gh cannot check the attestation", () => {
+      const paths = fixture();
+      publish(paths, "v9.9.9", "aarch64-apple-darwin");
+      const folder = join(paths.root, "bin");
+
+      const missing = install(paths, ["--require-attestation", "--dir", folder], { latest: "v9.9.9" });
+      const loggedOut = install(paths, ["--require-attestation", "--dir", folder], { latest: "v9.9.9", gh: { status: 4 } });
+
+      expect(missing.status).toBe(1);
+      expect(missing.stderr).toContain("error: cannot check the build attestation: the GitHub CLI (gh) is not installed");
+      expect(loggedOut.status).toBe(1);
+      expect(loggedOut.stderr).toContain("error: cannot check the build attestation: the GitHub CLI (gh) is not logged in");
+      expect(existsSync(folder)).toBe(false);
+    });
+
+    it("does not look for an attestation of a release from before attestations", () => {
+      const paths = fixture();
+      publish(paths, "v0.4.0", "aarch64-apple-darwin");
+
+      const run = install(paths, ["--version", "0.4.0", "--dir", join(paths.root, "bin")], { gh: {} });
+      const required = install(paths, ["--version", "0.4.0", "--require-attestation", "--dir", join(paths.root, "strict")], { gh: {} });
+
+      expect(run.status).toBe(0);
+      expect(run.ghCalls).toEqual([]);
+      expect(run.stderr).toContain("note: lucash v0.4.0 has no build attestation");
+      expect(required.status).toBe(1);
+      expect(required.stderr).toContain("error: lucash v0.4.0 has no build attestation");
+    });
+
+    it("compares each part of the version as a number", () => {
+      const paths = fixture();
+      publish(paths, "v0.10.0", "aarch64-apple-darwin");
+
+      const run = install(paths, ["--version", "0.10.0", "--dir", join(paths.root, "bin")], { gh: {} });
+
+      expect(run.status).toBe(0);
+      expect(run.ghCalls[0]).toMatch(VERIFY("refs/tags/v0.10.0"));
+    });
   });
 
   it.skipIf(spawnSync("sh", ["-c", "command -v shellcheck"]).status !== 0)("passes shellcheck as a POSIX sh script", () => {

@@ -419,7 +419,7 @@ const faqJson = {
       <div class="mt-8 max-w-3xl">
         <h3 class="text-xl font-semibold">With the install script</h3>
         <p class="mt-2 text-muted">
-          On macOS and Linux without Homebrew, the script finds the build for your system in the newest release. It checks the SHA-256 hash of the archive and runs each command one time. Then it installs lucash, lsc, lv, and lvx in ~/.local/bin. It stops at the first error, and it changes no file before these checks pass.
+          On macOS and Linux without Homebrew, the script finds the build for your system in the newest release. It checks the SHA-256 hash of the archive and runs each command one time. If the GitHub CLI is logged in, it also checks the build attestation of the archive. Then it installs lucash, lsc, lv, and lvx in ~/.local/bin. It stops at the first error, and it changes no file before these checks pass.
         </p>
         <div class="mt-4"><Code code={INSTALL_SCRIPT_COMMAND} lang="sh" themes={themes} /></div>
         <p class="mt-3 text-sm text-muted">

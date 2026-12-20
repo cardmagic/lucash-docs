@@ -36,8 +36,9 @@ The script does these steps:
 1. It finds the build for your system and the newest release.
 2. It downloads the archive and its checksum file from that release.
 3. It checks the SHA-256 hash of the archive.
-4. It runs `lucash --version` and `lsc --version` from the archive.
-5. It installs `lucash`, `lsc`, `lv`, and `lvx` in `~/.local/bin`.
+4. If the [GitHub CLI](https://cli.github.com) (`gh`) is logged in, it checks the build attestation of the archive. The attestation shows that the release workflow of `cardmagic/lucash` built the archive on a GitHub-hosted runner. Releases after v0.4.0 have an attestation.
+5. It runs `lucash --version` and `lsc --version` from the archive.
+6. It installs `lucash`, `lsc`, `lv`, and `lvx` in `~/.local/bin`.
 
 The script stops at the first error. It changes no file in the install folder before the checks pass, so a bad download cannot replace a `lucash` that works. Read [the script](/install.sh) before you run it.
 
@@ -45,6 +46,7 @@ The script stops at the first error. It changes no file in the install folder be
 |---|---|
 | `--version VERSION` | Installs that release in place of the newest release. |
 | `--dir FOLDER` | Installs in FOLDER. The default is `$LUCASH_BIN`, else `~/.local/bin`. |
+| `--require-attestation` | Stops when the script cannot check the build attestation, for example because `gh` is not logged in. |
 | `--help` | Prints the options. |
 
 Put the options after `sh -s --`:

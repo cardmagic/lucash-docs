@@ -39,7 +39,7 @@ export const GET: APIRoute = async () => {
   const packagesLine = showsVersionNote(homebrew, PACKAGES_SINCE)
     ? `\n- Lucash ${PACKAGES_SINCE} added packages, typed variables, and return values. Until Homebrew installs that version, get them with ${HOMEBREW_HEAD_COMMAND} or with cargo.`
     : "";
-  const scriptLine = `\n- Or run the install script on macOS and Linux: ${INSTALL_SCRIPT_COMMAND}. It installs the newest release in ~/.local/bin after it checks the SHA-256 hash of the archive. Pass options after sh -s --, such as --version VERSION or --dir FOLDER.`;
+  const scriptLine = `\n- Or run the install script on macOS and Linux: ${INSTALL_SCRIPT_COMMAND}. It installs the newest release in ~/.local/bin after it checks the SHA-256 hash of the archive, and the build attestation when gh is logged in. Pass options after sh -s --, such as --version VERSION, --dir FOLDER, or --require-attestation.`;
   const releaseLine =
     release && release.archives.length > 0
       ? `\n- Or download the archive for your system from the newest release, ${release.tag}: ${release.url}. Each archive has lucash and lsc, and a .sha256 checksum file. Check the hash before you extract the archive. Make lv and lvx as symlinks to lucash.`
