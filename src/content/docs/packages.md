@@ -163,7 +163,7 @@ installed deploy in /home/user/.local/bin
 
 ```console
 $ lv search lucash
-gh:cardmagic/lucash v0.2.0
+gh:lucash-org/lucash v0.2.0
 ```
 
 No match is an error. `--offline` and `LUCASH_PROXY=direct` are errors for `lv search`.
@@ -240,7 +240,7 @@ Thus each user gets the same files for each version. A `git:` package does not u
 | `LUCASH_CACHE` | The cache folder | `$XDG_CACHE_HOME/lucash`, else `~/.cache/lucash` |
 | `LUCASH_OFFLINE` | Any value other than empty text or `0` turns off the network | Online |
 | `LUCASH_BIN` | The folder for the commands of `lv tool install` and the links of `lv lucash install` | `~/.local/bin` |
-| `LUCASH_RELEASES` | The base URL of the release downloads of `lv lucash install` | `https://github.com/cardmagic/lucash/releases/download` |
+| `LUCASH_RELEASES` | The base URL of the release downloads of `lv lucash install` | `https://github.com/lucash-org/lucash/releases/download` |
 | `LUCASH_PROXY` | The module proxy for `gh:` packages. `direct` fetches with git. | `https://proxy.lucash.org` |
 | `LUCASH_PRIVATE` | Globs of private sources, such as `github.com/acme/*`, with commas between them. A private source never uses the proxy or the log. | None |
 | `LUCASH_SUMDB` | The checksum log. `off` turns the check off. | `https://sum.lucash.org` |

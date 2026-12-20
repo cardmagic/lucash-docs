@@ -3,10 +3,10 @@ import { homebrewText, homebrewVersion } from "./homebrew";
 
 const FORMULA = `class Lucash < Formula
   desc "Regular old bash shell with modern gradual typing"
-  homepage "https://github.com/cardmagic/lucash"
-  url "https://github.com/cardmagic/lucash/archive/refs/tags/v0.1.0.tar.gz"
+  homepage "https://github.com/lucash-org/lucash"
+  url "https://github.com/lucash-org/lucash/archive/refs/tags/v0.1.0.tar.gz"
   sha256 "51945d2d4cb517d02ea67e4e36e335f18608d9aebfae1bc6ea1e6b041f752963"
-  head "https://github.com/cardmagic/lucash.git", branch: "main"
+  head "https://github.com/lucash-org/lucash.git", branch: "main"
 end
 `;
 
@@ -27,12 +27,12 @@ describe("homebrewVersion", () => {
   it("returns the version of the release archives that the formula installs", async () => {
     const formula = `class Lucash < Formula
   head do
-    url "https://github.com/cardmagic/lucash.git", branch: "main"
+    url "https://github.com/lucash-org/lucash.git", branch: "main"
   end
 
   on_macos do
     on_arm do
-      url "https://github.com/cardmagic/lucash/releases/download/v0.3.0/lucash-aarch64-apple-darwin.tar.gz"
+      url "https://github.com/lucash-org/lucash/releases/download/v0.3.0/lucash-aarch64-apple-darwin.tar.gz"
     end
   end
 end
@@ -44,7 +44,7 @@ end
   it("returns no version with a warning when the formula has no tag URL", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    expect(await homebrewVersion(respond(200, 'class Lucash < Formula\n  head "https://github.com/cardmagic/lucash.git"\nend\n'))).toBeUndefined();
+    expect(await homebrewVersion(respond(200, 'class Lucash < Formula\n  head "https://github.com/lucash-org/lucash.git"\nend\n'))).toBeUndefined();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("no tagged version"));
     warn.mockRestore();
   });

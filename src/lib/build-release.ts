@@ -1,10 +1,13 @@
 import { lastKnown } from "./last-known";
-import { isRelease, latestRelease, type Release } from "./release";
+import { canonicalRelease, isRelease, latestRelease, type Release } from "./release";
 
 let pending: Promise<Release | undefined> | undefined;
 
 async function release(fetcher: typeof fetch): Promise<Release | undefined> {
-  return (await latestRelease(fetcher)) ?? lastKnown("release.json", isRelease, fetcher);
+  const latest = await latestRelease(fetcher);
+  if (latest) return latest;
+  const cached = await lastKnown("release.json", isRelease, fetcher);
+  return cached && canonicalRelease(cached);
 }
 
 export function buildRelease(fetcher: typeof fetch = fetch): Promise<Release | undefined> {

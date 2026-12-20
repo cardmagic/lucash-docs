@@ -1,22 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
-import { isRelease, latestRelease, nativeArchives, platformName, releaseText, wasiArchive } from "./release";
+import { canonicalRelease, isRelease, latestRelease, nativeArchives, platformName, releaseText, wasiArchive } from "./release";
 
 const RELEASE_JSON = {
   tag_name: "v0.2.0",
-  html_url: "https://github.com/cardmagic/lucash/releases/tag/v0.2.0",
+  html_url: "https://github.com/lucash-org/lucash/releases/tag/v0.2.0",
   published_at: "2026-12-20T10:00:00Z",
   assets: [
     {
       name: "lucash-aarch64-apple-darwin.tar.gz",
-      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz",
+      browser_download_url: "https://github.com/lucash-org/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz",
     },
     {
       name: "lucash-aarch64-apple-darwin.sha256",
-      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.sha256",
+      browser_download_url: "https://github.com/lucash-org/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.sha256",
     },
     {
       name: "lucash-x86_64-unknown-linux-gnu.tar.gz",
-      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-x86_64-unknown-linux-gnu.tar.gz",
+      browser_download_url: "https://github.com/lucash-org/lucash/releases/download/v0.2.0/lucash-x86_64-unknown-linux-gnu.tar.gz",
     },
   ],
 };
@@ -32,7 +32,7 @@ describe("latestRelease", () => {
     const release = await latestRelease(fetcher);
 
     expect(fetcher).toHaveBeenCalledWith(
-      "https://api.github.com/repos/cardmagic/lucash/releases/latest",
+      "https://api.github.com/repos/lucash-org/lucash/releases/latest",
       expect.objectContaining({ headers: expect.objectContaining({ Accept: "application/vnd.github+json" }) }),
     );
     expect(release).toEqual({
@@ -52,6 +52,24 @@ describe("latestRelease", () => {
         },
       ],
     });
+  });
+
+  it("canonicalizes release metadata from the previous GitHub owner", async () => {
+    const legacy = JSON.parse(JSON.stringify(RELEASE_JSON).replaceAll("lucash-org/lucash", "cardmagic/lucash"));
+    expect(await latestRelease(respond(200, legacy))).toEqual(await latestRelease(respond(200, RELEASE_JSON)));
+  });
+
+  it("does not rewrite other URLs or similarly named repositories", () => {
+    const release = {
+      tag: "v0.5.0", date: "2026-12-20",
+      url: "https://github.com/cardmagic/lucash-other/releases/tag/v0.5.0",
+      archives: [{
+        name: "archive.tar.gz",
+        url: "https://example.org/cardmagic/lucash/releases/download/v0.5.0/archive.tar.gz",
+        checksumUrl: "https://github.com/cardmagic/lucash-other/releases/download/v0.5.0/archive.sha256",
+      }],
+    };
+    expect(canonicalRelease(release)).toEqual(release);
   });
 
   it("returns no release without a warning when lucash has no release", async () => {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use lucash-org/lucash for release downloads, documentation links, and build attestations. Keep the exact signed attestation of v0.5.0 valid after the repository move.
 - List only the archives for macOS and Linux in the install table. Name the WebAssembly archive for WASI in its own line, because it does not install on a system.
 - Add Google Analytics 4 to each page, in the property "lucash.org". play.lucash.org uses the same web stream.
 - Put an interactive lucash shell from https://play.lucash.org in the hero of the home page, in place of the sample code. The sample code shows when the browser cannot run the shell. Add Playground to the top nav, and a link under the shell that opens the full playground. Remove `$ lucash script.lsh` above the tagline.

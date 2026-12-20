@@ -57,7 +57,7 @@ The hero of the home page frames https://play.lucash.org/embed. That page of the
 - It is POSIX sh. `tests/install-script.test.ts` runs it with `sh`, `dash`, and `bash`, with a stub `curl` and a stub `uname`, so the tests use no network. The tests also run `shellcheck` when it is installed.
 - It reads the newest release one time, so that the archive and the checksum file come from the same release.
 - It checks the SHA-256 hash, then runs `lucash --version` and `lsc --version` from the archive, before it changes a file in the install folder. A rename puts each binary in place.
-- When `gh` is logged in, it checks the build attestation with `gh attestation verify`, for the signer workflow `cardmagic/lucash/.github/workflows/lucash-release.yml` and the source ref `refs/tags/TAG` or, for a rebuild, `refs/heads/main`. A failed check stops the install. `--require-attestation` also stops when `gh` is missing or not logged in. `LAST_UNATTESTED` names the newest release without an attestation, because the release workflow attests only releases after it.
+- When `gh` is logged in, it checks the build attestation with `gh attestation verify`, for the signer workflow `lucash-org/lucash/.github/workflows/lucash-release.yml` and the source ref `refs/tags/TAG` or, for a rebuild, `refs/heads/main`. For the historical release v0.5.0, the script can verify the attestation from the former owner only: it checks the exact release tag and commit, signer workflow, and immutable repository and owner IDs in the certificate. A failed check stops the install. `--require-attestation` also stops when `gh` is missing or not logged in. `LAST_UNATTESTED` names the newest release without an attestation, because the release workflow attests only releases after it.
 - The targets in `detect_target` must match the matrix of `.github/workflows/lucash-release.yml` in the lucash repo. When the release workflow adds a target, add it to the script and to its tests.
 - After a change, also run the script for real into a scratch folder: `sh public/install.sh --dir "$(mktemp -d)"`.
 - Put each change that a reader can see under `## Unreleased` in `CHANGELOG.md`.
@@ -74,9 +74,9 @@ Cloudflare Workers Builds builds and deploys the Worker `lucash-docs` from `main
 | Root | `/`, with build caching |
 | Build token | The account build token, the same as classifier-docs |
 
-The build makes a sparse clone of `cardmagic/lucash` for the bash compatibility score, so it needs access to GitHub.
+The build makes a sparse clone of `lucash-org/lucash` for the bash compatibility score, so it needs access to GitHub.
 
-The deploy hook "lucash release" also builds `main`. The `rebuild-site` job of the lucash release workflow posts to it, through the secret `LUCASH_DOCS_DEPLOY_HOOK` of `cardmagic/lucash`, so that a new release shows on the site. The hook URL is a credential. If it leaks, delete the hook in the dashboard (Worker > Settings > Builds > Deploy Hooks), make a new one, and set the secret again.
+The deploy hook "lucash release" also builds `main`. The `rebuild-site` job of the lucash release workflow posts to it, through the secret `LUCASH_DOCS_DEPLOY_HOOK` of `lucash-org/lucash`, so that a new release shows on the site. The hook URL is a credential. If it leaks, delete the hook in the dashboard (Worker > Settings > Builds > Deploy Hooks), make a new one, and set the secret again.
 
 `fnox exec -- pnpm run deploy` still deploys by hand.
 

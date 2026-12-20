@@ -11,8 +11,11 @@
 
 set -eu
 
-REPOSITORY="cardmagic/lucash"
+REPOSITORY="lucash-org/lucash"
 RELEASE_WORKFLOW="${REPOSITORY}/.github/workflows/lucash-release.yml"
+# Only v0.5.0 was attested before the repository moved to lucash-org.
+LEGACY_RELEASE_TAG="v0.5.0"
+LEGACY_RELEASE_COMMIT="fee62cea85e52ebfb405f1ef98d93238447fb96e"
 LAST_UNATTESTED="0.4.0"
 OTHER_WAYS="read https://lucash.org/docs/getting-started/ for other ways to install"
 
@@ -32,7 +35,7 @@ Options:
   -h, --help           Print this help.
 
 The script checks the SHA-256 hash of the archive before it installs a file. When the
-GitHub CLI (gh) is logged in, it also checks that the release workflow of cardmagic/lucash
+GitHub CLI (gh) is logged in, it also checks that the release workflow of lucash-org/lucash
 built the archive on a GitHub-hosted runner.
 EOF
 }
@@ -196,8 +199,27 @@ check_attestation() {
             return
         fi
     done
+    if [ "${tag}" = "${LEGACY_RELEASE_TAG}" ] && check_legacy_attestation; then
+        return
+    fi
     cat "${tmp_dir}/gh.err" >&2
     die "the build attestation of ${archive} does not match the release workflow of ${REPOSITORY}"
+}
+
+check_legacy_attestation() {
+    # GitHub retains the release attestation under the original owner. Verify
+    # the original tag and commit, exact signer, and immutable certificate IDs.
+    gh attestation verify "${tmp_dir}/${archive}" \
+        --owner cardmagic \
+        --signer-workflow cardmagic/lucash/.github/workflows/lucash-release.yml \
+        --source-ref "refs/tags/${LEGACY_RELEASE_TAG}" \
+        --source-digest "${LEGACY_RELEASE_COMMIT}" \
+        --signer-digest "${LEGACY_RELEASE_COMMIT}" \
+        --deny-self-hosted-runners \
+        --format json \
+        --jq '.[] | select(.verificationResult.signature.certificate.sourceRepositoryIdentifier == "16277" and .verificationResult.signature.certificate.sourceRepositoryOwnerIdentifier == "1264") | "verified"' \
+        >"${tmp_dir}/gh.result" 2>"${tmp_dir}/gh.err" &&
+        grep -qx 'verified' "${tmp_dir}/gh.result"
 }
 
 verify_attestation() {

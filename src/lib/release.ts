@@ -11,7 +11,7 @@ export interface Release {
   archives: ReleaseArchive[];
 }
 
-const LATEST_RELEASE_URL = "https://api.github.com/repos/cardmagic/lucash/releases/latest";
+const LATEST_RELEASE_URL = "https://api.github.com/repos/lucash-org/lucash/releases/latest";
 
 const PLATFORMS: Record<string, string> = {
   "aarch64-apple-darwin": "macOS, Apple silicon",
@@ -25,6 +25,23 @@ interface ReleaseResponse {
   html_url: string;
   published_at: string;
   assets: { name: string; browser_download_url: string }[];
+}
+
+// Cache entries and release metadata can still contain the pre-transfer URL.
+function canonicalReleaseUrl(url: string): string {
+  return url.replace(/^https:\/\/github\.com\/cardmagic\/lucash(?=\/releases(?:\/|$))/i, "https://github.com/lucash-org/lucash");
+}
+
+export function canonicalRelease(release: Release): Release {
+  return {
+    ...release,
+    url: canonicalReleaseUrl(release.url),
+    archives: release.archives.map((archive) => ({
+      ...archive,
+      url: canonicalReleaseUrl(archive.url),
+      checksumUrl: archive.checksumUrl === undefined ? undefined : canonicalReleaseUrl(archive.checksumUrl),
+    })),
+  };
 }
 
 export async function latestRelease(fetcher: typeof fetch = fetch): Promise<Release | undefined> {
@@ -50,7 +67,7 @@ export async function latestRelease(fetcher: typeof fetch = fetch): Promise<Rele
   }
   const body = (await response.json()) as ReleaseResponse;
   const urls = new Map(body.assets.map((asset) => [asset.name, asset.browser_download_url]));
-  return {
+  return canonicalRelease({
     tag: body.tag_name,
     url: body.html_url,
     date: body.published_at.slice(0, 10),
@@ -61,7 +78,7 @@ export async function latestRelease(fetcher: typeof fetch = fetch): Promise<Rele
         url: asset.browser_download_url,
         checksumUrl: urls.get(asset.name.replace(/\.tar\.gz$/, ".sha256")),
       })),
-  };
+  });
 }
 
 export function releaseText(release: Release | undefined): string {
