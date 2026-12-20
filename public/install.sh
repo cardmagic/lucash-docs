@@ -1,0 +1,204 @@
+#!/bin/sh
+#
+# Installs lucash, lsc, lv, and lvx from a GitHub release of cardmagic/lucash.
+#
+#   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh
+#   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh -s -- --version 0.4.0
+#
+# The script checks the SHA-256 hash of the archive before it installs a file.
+# It uses only POSIX sh, so dash, busybox ash, bash, and zsh can run it.
+
+set -eu
+
+REPOSITORY="cardmagic/lucash"
+OTHER_WAYS="read https://lucash.org/docs/getting-started/ for other ways to install"
+
+usage() {
+    cat <<'EOF'
+Installs lucash, lsc, lv, and lvx from a release of lucash.
+
+Usage:
+  curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh
+  curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh -s -- [options]
+
+Options:
+  --version <version>  The release to install, such as 0.4.0. The default is the newest release.
+  --dir <folder>       The folder for the commands. The default is $LUCASH_BIN, else ~/.local/bin.
+  -h, --help           Print this help.
+
+The script checks the SHA-256 hash of the archive before it installs a file.
+EOF
+}
+
+say() {
+    echo "lucash-install: $*" >&2
+}
+
+die() {
+    say "error: $*"
+    exit 1
+}
+
+fetch() {
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 "$@"
+}
+
+download() {
+    fetch -o "$2" "$1" || die "cannot download $1"
+}
+
+sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d ' ' -f 1
+        return
+    fi
+    shasum -a 256 "$1" | cut -d ' ' -f 1
+}
+
+check_version() {
+    case "$1" in
+        "" | *[!0-9A-Za-z.+-]*) die "the version '$1' is not valid" ;;
+    esac
+}
+
+parse_args() {
+    version=""
+    install_dir="${LUCASH_BIN:-}"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --version)
+                [ -n "${2:-}" ] || die "--version needs a value"
+                version="$2"
+                shift
+                ;;
+            --dir)
+                [ -n "${2:-}" ] || die "--dir needs a value"
+                install_dir="$2"
+                shift
+                ;;
+            -h | --help)
+                usage
+                exit 0
+                ;;
+            *)
+                die "unknown option: $1 (see --help)"
+                ;;
+        esac
+        shift
+    done
+    if [ -n "${install_dir}" ]; then
+        return
+    fi
+    [ -n "${HOME:-}" ] || die "HOME is not set; use --dir <folder>"
+    install_dir="${HOME}/.local/bin"
+}
+
+detect_target() {
+    os="$(uname -s)"
+    arch="$(uname -m)"
+    case "${arch}" in
+        x86_64 | amd64) arch="x86_64" ;;
+        aarch64 | arm64) arch="aarch64" ;;
+        *) die "no lucash build for the ${arch} architecture; ${OTHER_WAYS}" ;;
+    esac
+    case "${os}" in
+        Darwin) target="${arch}-apple-darwin" ;;
+        Linux) target="${arch}-unknown-linux-gnu" ;;
+        *) die "no lucash build for ${os}; ${OTHER_WAYS}" ;;
+    esac
+}
+
+resolve_tag() {
+    if [ -n "${version}" ]; then
+        check_version "${version}"
+        tag="v${version#v}"
+        return
+    fi
+    latest_url="$(fetch -I -o /dev/null -w '%{url_effective}' "https://github.com/${REPOSITORY}/releases/latest")" ||
+        die "cannot find the newest release"
+    tag="${latest_url##*/}"
+    case "${tag}" in
+        v[0-9]*) check_version "${tag}" ;;
+        *) die "cannot find the newest release" ;;
+    esac
+}
+
+download_archive() {
+    archive="lucash-${target}.tar.gz"
+    base="https://github.com/${REPOSITORY}/releases/download/${tag}"
+    say "downloading ${base}/${archive}"
+    download "${base}/${archive}" "${tmp_dir}/${archive}"
+    download "${base}/lucash-${target}.sha256" "${tmp_dir}/${archive}.sha256"
+    expected="$(cut -d ' ' -f 1 <"${tmp_dir}/${archive}.sha256")"
+    actual="$(sha256 "${tmp_dir}/${archive}")"
+    if [ -z "${expected}" ] || [ "${expected}" != "${actual}" ]; then
+        die "the SHA-256 hash of ${archive} does not match the checksum file of ${tag}"
+    fi
+    say "verified the SHA-256 hash of ${archive}"
+}
+
+stage() {
+    cp "${tmp_dir}/$1" "$2" || die "cannot write to ${install_dir}"
+    chmod 755 "$2"
+    "$2" --version >"${tmp_dir}/$1.version" 2>/dev/null ||
+        die "the ${target} build of lucash does not run on this system; ${OTHER_WAYS}"
+}
+
+install_binaries() {
+    tar -xzf "${tmp_dir}/${archive}" -C "${tmp_dir}" lucash lsc || die "cannot extract ${archive}"
+    mkdir -p "${install_dir}" || die "cannot make ${install_dir}"
+    staged_lucash="$(mktemp "${install_dir}/.lucash.tmp.XXXXXX")" || die "cannot write to ${install_dir}"
+    staged_lsc="$(mktemp "${install_dir}/.lsc.tmp.XXXXXX")" || die "cannot write to ${install_dir}"
+    stage lucash "${staged_lucash}"
+    stage lsc "${staged_lsc}"
+    mv -f "${staged_lucash}" "${install_dir}/lucash" || die "cannot write to ${install_dir}"
+    mv -f "${staged_lsc}" "${install_dir}/lsc" || die "cannot write to ${install_dir}"
+    ln -sf lucash "${install_dir}/lv" || die "cannot write to ${install_dir}"
+    ln -sf lucash "${install_dir}/lvx" || die "cannot write to ${install_dir}"
+    say "installed $(head -n 1 "${tmp_dir}/lucash.version") and $(head -n 1 "${tmp_dir}/lsc.version") in ${install_dir}"
+}
+
+physical_path() {
+    echo "$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
+}
+
+check_path() {
+    found="$(command -v lucash)" || true
+    if [ -z "${found}" ]; then
+        say "note: ${install_dir} is not in your PATH. Add it to PATH in the startup file of your shell."
+        return
+    fi
+    if [ "$(physical_path "${found}")" != "$(physical_path "${install_dir}/lucash")" ]; then
+        say "note: the command lucash runs ${found}, not ${install_dir}/lucash"
+    fi
+}
+
+remove() {
+    if [ -n "$1" ]; then
+        rm -rf "$1"
+    fi
+}
+
+cleanup() {
+    remove "${tmp_dir}"
+    remove "${staged_lucash}"
+    remove "${staged_lsc}"
+}
+
+main() {
+    parse_args "$@"
+    detect_target
+    resolve_tag
+    staged_lucash=""
+    staged_lsc=""
+    tmp_dir="$(mktemp -d)"
+    trap cleanup EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    download_archive
+    install_binaries
+    check_path
+}
+
+main "$@"
