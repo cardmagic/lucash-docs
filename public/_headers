@@ -1,2 +1,6 @@
+/
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
 /install.sh
   Content-Type: text/plain; charset=utf-8

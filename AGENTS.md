@@ -12,7 +12,7 @@ This repo builds https://lucash.org, the site of lucash: a regular old bash shel
 | `pnpm check` | Runs `astro check`. It needs TypeScript 6. |
 | `pnpm test` | Runs the vitest tests, also the tests of `public/install.sh`. |
 | `pnpm run check:examples` | Runs `lsc` on each `bash` example in the docs. Set `LSC` to choose the `lsc` program. `LUCASH` defaults to the `lucash` next to it. |
-| `fnox exec -- pnpm run deploy` | Builds and deploys by hand. Workers Builds normally deploys. |
+| `fnox exec -- pnpm run deploy` | Builds and deploys by hand. Workers Builds deploys each push to `main`. |
 
 Before you say that work is done, run `pnpm test`, `pnpm check`, `pnpm build`, and `pnpm run check:examples`.
 
@@ -38,6 +38,18 @@ The example check compares only the exit status of `lsc`. Before you change a `c
 - A version that added a feature is a fixed fact, so you can type it. Put it in `since:` in the front matter of a docs page, or pass it to `VersionNote`. The note shows only while Homebrew installs an older version. When the Homebrew version is not known, the note stays hidden, so that the site does not send users to `--HEAD` for a feature that a release has.
 - Homebrew comes first in each install list. `--HEAD` and cargo go under "From source", because they build `main`.
 
+## The shell in the hero
+
+The hero of the home page frames https://play.lucash.org/embed. That page of the playground has only the shell. The playground is the Worker `lucash-play`, from `static-sites/lucash-play` in the cf-services repo.
+
+- The shell needs `SharedArrayBuffer`, so the home page and the frame must be cross-origin isolated:
+  - `public/_headers` sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on `/` only.
+  - The `iframe` has `allow="cross-origin-isolated"`.
+  - The embed page sends `Cross-Origin-Resource-Policy: same-site` and `frame-ancestors https://lucash.org`.
+- Because of `require-corp`, each image, script, style, or font of the home page must come from lucash.org, or come with CORS or a `Cross-Origin-Resource-Policy` header. A link to another site is not a problem.
+- The embed page tells its state, `ready` or `unsupported`, with `postMessage`. `src/lib/embed.ts` reads it. If the state is `unsupported`, or if no state comes 15 seconds after the frame shows, `ShellEmbed.astro` shows its slot, the static sample code, in place of the frame.
+- A change to the embed messages must go to both repos.
+
 ## The install script
 
 `public/install.sh` is served at https://lucash.org/install.sh. Users run it as `curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh`.
@@ -52,13 +64,20 @@ The example check compares only the exit status of `lsc`. Before you change a `c
 
 ## Deploy
 
-Cloudflare Workers Builds builds and deploys the Worker `lucash-docs` from this repo:
+Cloudflare Workers Builds builds and deploys the Worker `lucash-docs` from `main`:
 
-| Trigger | Branches | Build command | Deploy command |
-|---|---|---|---|
-| Deploy default branch | `main` | `pnpm run build` | `npx wrangler deploy` |
-| Deploy non-production branches | each branch except `main` | `pnpm run build` | `npx wrangler versions upload` |
+| Setting | Value |
+|---|---|
+| Branch | `main`. Other branches do not build. |
+| Build command | `pnpm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Root | `/`, with build caching |
+| Build token | The account build token, the same as classifier-docs |
 
-Both triggers use root `/` and build caching. A pull request gets a preview URL from the Cloudflare bot.
+The build makes a sparse clone of `cardmagic/lucash` for the bash compatibility score, so it needs access to GitHub.
+
+The deploy hook "lucash release" also builds `main`. The `rebuild-site` job of the lucash release workflow posts to it, through the secret `LUCASH_DOCS_DEPLOY_HOOK` of `cardmagic/lucash`, so that a new release shows on the site. The hook URL is a credential. If it leaks, delete the hook in the dashboard (Worker > Settings > Builds > Deploy Hooks), make a new one, and set the secret again.
+
+`fnox exec -- pnpm run deploy` still deploys by hand.
 
 The domain is not in `wrangler.json`. OpenTofu in `cardmagic/cf-salt` owns it, in `tf/cloudflare/lucash_org.tf`: the Workers custom domain lucash.org, the redirect from www.lucash.org to the apex, and Always Use HTTPS. Do not add `routes` to `wrangler.json`.
