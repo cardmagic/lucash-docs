@@ -1,7 +1,7 @@
 ---
 title: Strict and strong files
 description: Choose how much lsc checks with a typed line, lucash.toml, a flag, or LUCASH_LEVEL, and let lucash refuse a file with type errors.
-order: 8
+order: 10
 ---
 
 ## Levels
@@ -134,6 +134,8 @@ level = "strict"
 ```
 
 The command line and `LUCASH_LEVEL` apply only to script files. An interactive shell ignores them, so that `LUCASH_LEVEL=strong` cannot stop `~/.bashrc`. A `# typed: off` line turns `lsc` off for one file, unless a lowest level is set.
+
+`lucash --posix-bash` turns off the lucash keywords and the gate. Put the flag before the script name or `-c`. After the script name, it is an argument of the script. The [getting started page](/docs/getting-started/#posix-bash) tells more.
 
 ## Allow one error
 

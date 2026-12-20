@@ -56,6 +56,12 @@ body {
   overflow-x: auto;
 }
 
+.prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 @media (prefers-color-scheme: dark) {
   .astro-code,
   .astro-code span {

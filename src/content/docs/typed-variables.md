@@ -69,18 +69,18 @@ answer:3: error: `count` must be a number, but "forty" is not a number
 | Type | Accepted text |
 |---|---|
 | `string` | Any text |
-| `number` | A decimal integer or decimal fraction, and no other characters |
+| `number` | A decimal integer or decimal fraction, with an optional sign. Space before or after it does not count. |
 | `boolean` | `true` or `false` |
 | An array or a record | JSON text of the correct shape |
 
-The text must be the value only. For example, `wc -l < file` on macOS puts spaces before the number, so a `number` refuses its output. `grep -c '' file` gives the count with no spaces:
+Space around a number does not count, so `$(wc -l < file)` is a number on macOS, where `wc` puts spaces before the count:
 
 ```bash file=count-lines
 #!/usr/bin/env lucash
 declare total: number = 0
 
 function count(file: string) {
-  local lines: number = $(grep -c '' "$file")
+  local lines: number = $(wc -l < "$file")
   total=$((total + lines))
 }
 

@@ -105,6 +105,16 @@ When `lsc` finds no error, it prints nothing and exits with status 0. The [lsc p
 
 Run `lucash` to start an interactive shell. Lucash reads `~/.bashrc` and then `~/.lucashrc`. It keeps its history in `~/.lucash_history`, and it reads its settings from `~/.config/lucash/config.toml`.
 
+## POSIX bash
+
+`lucash --posix-bash` turns the lucash keywords and the gate off. The shell then reads each program as bash, so `const x = 1` runs a command named `const`. Put the flag before the script name or `-c`. After the script name, it is an argument of the script.
+
+```console
+$ lucash --posix-bash -c 'const x = 1; echo "status $?"'
+error: command not found: const
+status 127
+```
+
 ## Edit lucash in Vim
 
 The lucash repository has a vim package in `lucash/editors/vim`. It colors bash and the lucash forms. It sets the `lucash` filetype for `*.lsh` files, for `~/.lucashrc`, for a file with a `lucash` shebang, and for a file with a `# typed:` line. To install it from a clone of the repository:
@@ -119,6 +129,8 @@ ln -s "$PWD/lucash/editors/vim" ~/.vim/pack/lucash/start/lucash
 - [Typed functions](/docs/typed-functions/): add types to a bash function.
 - [Typed variables](/docs/typed-variables/): put a type on `local`, `declare`, or `readonly`.
 - [Contracts](/docs/contracts/): give a function conditions with `requires` and `ensures`.
-- [Data, loops, and blocks](/docs/data-and-blocks/): declare typed arrays and records.
+- [Types](/docs/types/): name a type, use a union, and let `lsc` narrow a type.
+- [Data, loops, and blocks](/docs/data-and-blocks/): declare typed arrays and records, and write lucash expressions.
+- [Control flow](/docs/control-flow/): write `if` and `while` with lucash expressions.
 - [Packages](/docs/packages/): import code from git repositories with `lv`.
 - [Strict and strong files](/docs/levels/): let lucash refuse a file with type errors.

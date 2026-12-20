@@ -1,7 +1,7 @@
 ---
 title: Packages
 description: "Import code from a git repository with gh: and git:, lock the versions of a project, and run commands of packages with lv and lvx."
-order: 7
+order: 9
 since: "0.3.0"
 ---
 
@@ -28,6 +28,27 @@ The first run fetches the highest tag that matches the range and keeps it in the
 - A path after the range names one file of the package, for example `gh:acme/retry@^1/lib/backoff.lsh`. Without a path, the module is `mod.lsh`, or the file that `main` names in the `lucash.toml` of the package.
 - `import "gh:acme/settings@^1"` loads the module and binds no names.
 - Lucash runs `git` for each fetch from a git host, so your git settings apply, for example `url.<base>.insteadOf` for SSH and credential helpers. A fetch never asks for a password.
+
+## needs
+
+A `needs` line states a command that the file needs. Lucash checks it before the first line of the file runs. Lucash does not install commands.
+
+```bash
+needs jq ">=1.7"
+needs git
+```
+
+- The forms are `needs NAME` and `needs NAME "RANGE"`. The line starts at the first column.
+- Without a range, lucash checks only that the command is on `PATH`.
+- With a range, lucash runs `NAME --version` and reads the first version in the output.
+- If a check fails, lucash prints the error and an install hint. A script stops with status 2.
+
+```console
+$ lucash needs-jq.lsh
+needs-jq.lsh:1: error: needs jq ">=99": jq --version gives 1.7.0; install a matching version with a package manager, such as brew, apt, or mise
+```
+
+`lsc` reports a range that is not valid. `lsc` does not look for the command.
 
 ## Versions and ranges
 
@@ -93,6 +114,8 @@ A script outside a project has no lockfile. Lucash does not write a lockfile nex
 | `lv vendor` | Syncs, then copies each locked package into `lucash_modules/` in the project. A run uses the copy first, so a project can change it. |
 | `lv run SCRIPT` | Runs the script, the same as `lucash SCRIPT`. |
 | `lv tool install SPECIFIER` | Installs the commands of a package in `~/.local/bin`. |
+| `lv search TERM` | Finds the packages that the module proxy knows. |
+| `lv lucash install VERSION` | Installs a release of lucash as `lucash-VERSION`. |
 | `lvx SPECIFIER [ARGUMENT...]` | Runs a command of a package without an install. |
 
 A NAME in place of a specifier is the name of a dependency in `lucash.toml`, for example `lvx deploy web2`.
@@ -127,6 +150,21 @@ installed deploy in /home/user/.local/bin
 
 `lv tool install` writes a small `sh` launcher for each command. Windows cannot run the launcher, so use `lvx` there.
 
+## Search for a package
+
+`lv search TERM` prints the packages that the module proxy knows, one package per line. The search needs the network and the proxy.
+
+```console
+$ lv search lucash
+gh:cardmagic/lucash v0.2.0
+```
+
+No match is an error. `--offline` and `LUCASH_PROXY=direct` are errors for `lv search`.
+
+## Install another lucash release
+
+`lv lucash install VERSION` installs a release of lucash next to the `lucash` that runs it. VERSION is a full version, such as `1.2.3` or `v1.2.3`. `lv` checks the sha256 of the archive, unpacks it, and links `lucash-VERSION` and `lsc-VERSION` in `~/.local/bin`. The command does not change the `lucash` on `PATH`. Run the other version as `lucash-VERSION`.
+
 ## Write a package
 
 A package needs only a git repository with a module and a version tag. There are no accounts, and there is no publish step. Put the module in `mod.lsh`:
@@ -156,6 +194,7 @@ A `lucash.toml` in the package is optional:
 ```toml
 [package]
 main = "lib/retry.lsh"
+retract = ["1.3.0"]
 
 [bin]
 retry = "bin/retry.lsh"
@@ -165,8 +204,11 @@ log = "gh:acme/log@^2"
 ```
 
 - `main` names the module of the package. The default is `mod.lsh`.
+- `retract` lists the versions that the author retracts. A new resolution skips a retracted version. A version in `lucash.lock` stays. `lv lock`, `lv sync`, and `lv vendor` print a warning for each locked version that is retracted.
 - `[bin]` names the commands of the package. Each value is the path of a lucash script in the package.
 - `[dependencies]` lists the packages that the package imports, so that `lv lock` finds them.
+
+There are no accounts, so an author cannot delete a version. The author retracts it in a later version, the same idea as `retract` in Go modules. The `retract` of the highest version that matches the range of the specifier counts.
 
 A package cannot run code when someone installs it. It holds only lucash modules and type declarations.
 
@@ -189,10 +231,12 @@ Thus each user gets the same files for each version. A `git:` package does not u
 |---|---|---|
 | `LUCASH_CACHE` | The cache folder | `$XDG_CACHE_HOME/lucash`, else `~/.cache/lucash` |
 | `LUCASH_OFFLINE` | Any value other than empty text or `0` turns off the network | Online |
-| `LUCASH_BIN` | The folder for the commands of `lv tool install` | `~/.local/bin` |
+| `LUCASH_BIN` | The folder for the commands of `lv tool install` and the links of `lv lucash install` | `~/.local/bin` |
+| `LUCASH_RELEASES` | The base URL of the release downloads of `lv lucash install` | `https://github.com/cardmagic/lucash/releases/download` |
 | `LUCASH_PROXY` | The module proxy for `gh:` packages. `direct` fetches with git. | `https://proxy.lucash.org` |
 | `LUCASH_PRIVATE` | Globs of private sources, such as `github.com/acme/*`, with commas between them. A private source never uses the proxy or the log. | None |
 | `LUCASH_SUMDB` | The checksum log. `off` turns the check off. | `https://sum.lucash.org` |
+| `LUCASH_SUMDB_KEY` | The public key of the log, in base64 | The key of `sum.lucash.org` |
 | `LUCASH_GIT_MIRROR` | The base of a git mirror, in place of each git host. A base without `://` is a folder. | None |
 
 A script can set these variables before its imports. `lsc`, `lv`, and `lvx` read them from the environment.

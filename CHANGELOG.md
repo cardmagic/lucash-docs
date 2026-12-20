@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Document expressions and `${name@J}`, types and narrowing in `lsc`, blocks on calls, `if` and `while`, `needs`, command declarations in `.d.lsh`, `lv search`, `retract`, `lv lucash install`, and `--posix-bash`.
+- Add a types page and a control-flow page.
+- Correct the notes that the runtime checks only `number` parameters, that a `number` refuses space around the text, and that lucash has only `filter`, `startsWith`, and `each`.
+- Let a wide docs table scroll sideways on a small screen.
 - Use gradual typing in the tagline and related text.
 - Add a page for typed variables (`local`, `declare`, `typeset`, and `readonly` with a type), and a page for packages (`gh:` and `git:` imports, `lv`, `lvx`, `lucash.lock`, the module proxy, and the checksum log).
 - Show return values of typed functions, `result` for each return type in contracts, `$( … )` in lucash strings, the new strict rules, and `lsc --help` and `lsc --version`.

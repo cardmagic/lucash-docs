@@ -1,7 +1,7 @@
 ---
 title: lsc, the type checker
 description: Run lsc on your scripts and in CI, read its errors, and set the level for one run.
-order: 9
+order: 11
 ---
 
 ## Run lsc
@@ -62,7 +62,11 @@ Install lucash in the CI job with Homebrew or from a [release archive](/docs/get
 - The literal value of a [typed variable](/docs/typed-variables/), in its declaration and in a later plain assignment.
 - A value from `$(name args)` against the [return type](/docs/typed-functions/#return-values) of the function.
 - Contracts: each clause, and each call with literal arguments that breaks a `requires` clause. The [contracts page](/docs/contracts/) tells more.
-- The values of `const` and `var` that it cannot read.
+- The type of each `const` and `var` value, and a value that it cannot read.
+- Literal values against each [type](/docs/types/), the types of bash words, and an operator on values of the wrong kinds.
+- A type that an `if` branch [narrows](/docs/types/#narrow-a-type) with `typeof x == "number"` or `x != null`.
+- A condition of `if` or `while` that is not a valid expression.
+- A call of a command that a [declaration file](/docs/modules/#declarations-of-commands) declares.
 - At `strict`: typed signatures, types on new names, parameter names in place of `$1` and `$@`, and types on environment variables.
 - At `strong`: the strong rules, imports, and the rules in `[[ … ]]`, `case`, redirects, and command substitutions.
 
