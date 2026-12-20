@@ -7,7 +7,7 @@ import ReleaseStamp from "../components/ReleaseStamp.astro";
 import VersionNote from "../components/VersionNote.astro";
 import { buildRelease } from "../lib/build-release";
 import { platformName } from "../lib/release";
-import { CONTRACTS_SINCE, DESCRIPTION, HOMEBREW_COMMAND, INSTALL_COMMAND, REPOSITORY_URL, SPEC_URL } from "../lib/site";
+import { CONTRACTS_SINCE, DESCRIPTION, PACKAGES_SINCE, HOMEBREW_COMMAND, INSTALL_COMMAND, REPOSITORY_URL, SPEC_URL } from "../lib/site";
 
 const release = await buildRelease();
 
@@ -62,18 +62,42 @@ scaled web to 3
 scale-web:11: error: call of \`scale\` breaks \`requires replicas >= 1 && replicas <= 20\` (line 4)`;
 
 const fromSource = `rustup update stable
-${INSTALL_COMMAND}`;
+${INSTALL_COMMAND}
+ln -sf lucash ~/.cargo/bin/lv
+ln -sf lucash ~/.cargo/bin/lvx`;
 
-const fromRelease = `curl -fLO URL-OF-THE-ARCHIVE
+const fromRelease = `curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.tar.gz
+curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.sha256
+shasum -a 256 -c lucash-TARGET.sha256
 tar -xzf lucash-TARGET.tar.gz
 mkdir -p ~/.local/bin
-mv lucash lsc ~/.local/bin/`;
+mv lucash lsc ~/.local/bin/
+ln -sf lucash ~/.local/bin/lv
+ln -sf lucash ~/.local/bin/lvx`;
+
+const packageScript = `#!/usr/bin/env lucash
+import { retry } from "gh:acme/retry@^1"
+
+retry 3 ./deploy.sh web1`;
+
+const packageCommands = `$ lv add gh:acme/retry@^1
+added retry = "gh:acme/retry@^1" (1.4.0)
+$ lv sync
+synced 1 package
+$ lucash --offline deploy-all
+$ lvx gh:acme/deploy@^2 web1
+deploying web1`;
 
 const features = [
   {
     title: "Typed functions",
-    text: "Name the parameters of a bash function and give them types. lsc checks each call, and the runtime checks the data.",
+    text: "Name the parameters of a bash function and give them types. A return type types the output. lsc checks each call, and the runtime checks the data.",
     href: "/docs/typed-functions/",
+  },
+  {
+    title: "Typed variables",
+    text: "Put a type on local, declare, or readonly. The runtime checks each later assignment, also from read and mapfile.",
+    href: "/docs/typed-variables/",
   },
   {
     title: "Contracts",
@@ -89,6 +113,11 @@ const features = [
     title: "Modules",
     text: "Split a script with export and import. Each module keeps its own names, so two libraries can both have a log function.",
     href: "/docs/modules/",
+  },
+  {
+    title: "Packages",
+    text: "Import a git repository with gh: or git: and a version range. lv locks the versions, and a checksum log checks each version.",
+    href: "/docs/packages/",
   },
   {
     title: "Strict and strong files",
@@ -125,7 +154,11 @@ const faqs = [
   },
   {
     question: "What do strict and strong mean?",
-    answer: "They are levels. A # typed: strict line asks for a type on each function and each new name. A # typed: strong line also refuses unquoted strings, eval, and other code that lsc cannot check. At both levels, lucash runs no line of a file with a type error.",
+    answer: "They are levels. A # typed: strict line asks for a type on each function, each new name, and each environment variable. A # typed: strong line also refuses unquoted strings, eval, and other code that lsc cannot check. At both levels, lucash runs no line of a file with a type error.",
+  },
+  {
+    question: "Does lucash have a package manager?",
+    answer: "Yes. lv manages lucash libraries: packages are git repositories with version tags, and lucash.lock records the version and the hash of each one. A module proxy keeps each published version, and a checksum log makes sure that each user gets the same files. Tools stay with Homebrew, apt, or mise.",
   },
   {
     question: "Can I use lucash in production?",
@@ -160,7 +193,7 @@ const faqJson = {
           <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
           <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">View on GitHub</a>
         </div>
-        <p class="mt-6 text-sm text-muted">Status: early. <HomebrewStamp />.</p>
+        <p class="mt-6 text-sm text-muted">Status: early. <ReleaseStamp />.</p>
       </div>
       <div class="min-w-0 space-y-3">
         <Code code={typedFunction} lang="bash" themes={themes} />
@@ -207,10 +240,21 @@ const faqJson = {
     </div>
   </section>
 
+  <section class="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+    <h2 class="text-3xl font-bold tracking-tight">Use packages</h2>
+    <p class="mt-3 max-w-2xl text-muted">A package is a git repository with version tags. An import names it with gh: or git: and a version range. The first run fetches it into the cache, and later runs need no network. In a project, lucash.lock records the version and the hash of each package.</p>
+    <VersionNote since={PACKAGES_SINCE} what="packages" />
+    <div class="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div class="min-w-0"><Code code={packageScript} lang="bash" themes={themes} /></div>
+      <div class="min-w-0"><Code code={packageCommands} lang="console" themes={themes} /></div>
+    </div>
+    <p class="mt-4 text-sm text-muted">Read <a href="/docs/packages/" class="text-accent hover:underline">Packages</a> for lv, lvx, the module proxy, and the checksum log.</p>
+  </section>
+
   <section class="border-y border-line bg-card">
     <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
       <h2 class="text-3xl font-bold tracking-tight">What lucash adds to bash</h2>
-      <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {
           features.map((feature) => (
             <a href={feature.href} class="rounded-lg border border-line bg-bg p-6 hover:border-accent">
@@ -269,17 +313,17 @@ const faqJson = {
       <h2 class="text-3xl font-bold tracking-tight">Install</h2>
       <div class="mt-6 max-w-3xl">
         <h3 class="text-xl font-semibold">With Homebrew</h3>
-        <p class="mt-2 text-muted"><HomebrewStamp /> and its type checker lsc, on macOS and Linux. Homebrew builds them from source with Rust, so the first install takes a few minutes.</p>
+        <p class="mt-2 text-muted"><HomebrewStamp /> on macOS and Linux, from the binaries of a release. It needs no Rust. It installs four commands: lucash, the shell; lsc, the type checker; and lv and lvx, the package commands.</p>
         <div class="mt-4"><Code code={HOMEBREW_COMMAND} lang="sh" themes={themes} /></div>
-        <p class="mt-3 text-sm text-muted">To build the newest commit on main instead, run <code class="font-mono">brew install --HEAD cardmagic/tap/lucash</code>.</p>
-        <VersionNote since={CONTRACTS_SINCE} what="contracts and the comparison operators" />
+        <p class="mt-3 text-sm text-muted">To build the newest commit on main instead, run <code class="font-mono">brew install --HEAD cardmagic/tap/lucash</code>. That build needs Rust.</p>
+        <VersionNote since={PACKAGES_SINCE} what="packages, typed variables, and return values" />
       </div>
       {
         release && release.archives.length > 0 ? (
           <div class="mt-8 max-w-3xl">
             <h3 class="text-xl font-semibold">From a release archive</h3>
             <p class="mt-2 text-muted">
-              Download <a href={release.url} class="text-accent hover:underline">{release.tag}</a> for your system. Compare the SHA-256 hash of the archive with its .sha256 file, then unpack it and put lucash and lsc on your PATH.
+              Download <a href={release.url} class="text-accent hover:underline">{release.tag}</a> for your system. Put the target of your system in place of TARGET in these commands. They compare the SHA-256 hash of the archive with its .sha256 file, put lucash and lsc in ~/.local/bin, and make lv and lvx. On Linux without shasum, use sha256sum -c.
             </p>
             <div class="mt-4 overflow-x-auto rounded-lg border border-line">
               <table class="w-full min-w-[32rem] text-left text-sm">
@@ -311,7 +355,7 @@ const faqJson = {
       }
       <div class="mt-8 max-w-3xl">
         <h3 class="text-xl font-semibold">With cargo</h3>
-        <p class="mt-2 text-muted">Cargo builds the newest commit on main: <CommitStamp />. Lucash needs a recent stable Rust, so update Rust first.</p>
+        <p class="mt-2 text-muted">Cargo builds the newest commit on main: <CommitStamp />. Lucash needs a recent stable Rust, so update Rust first. Cargo does not make lv and lvx, so the last two commands make them.</p>
         <div class="mt-4"><Code code={fromSource} lang="sh" themes={themes} /></div>
         <p class="mt-4 text-sm text-muted">No Rust? Install it with <a href="https://rustup.rs" class="text-accent hover:underline">rustup</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.</p>
       </div>

@@ -1,7 +1,7 @@
 ---
 title: Contracts
 description: Give a typed function conditions on its arguments and on its outcome with requires and ensures, and let the runtime and lsc check them.
-order: 3
+order: 4
 since: "0.2.0"
 ---
 
@@ -32,7 +32,10 @@ A contract is optional. A function can have zero or more clauses of each kind.
 
 - A clause can use the parameters of the function.
 - An `ensures` clause can also use `status`, the exit status of the function, a `number`.
-- In a function with the return type `boolean`, an `ensures` clause can also use `result`. It is `true` if the status is 0.
+- An `ensures` clause can also use `result`:
+  - For the return type `boolean`, `result` is `true` if the status is 0.
+  - For another return type, `result` is the [output of the function](/docs/typed-functions/#return-values), the value that `$(name args)` gives, without its last newlines. Lucash converts it to the return type.
+  - A function without a return type has no `result`.
 - An `ensures` clause sees each parameter with its value at the call, also if the body changes the parameter.
 
 A clause is a lucash expression, and its value must be a `boolean`. It can use `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`, and parentheses.
@@ -69,6 +72,25 @@ $ lucash backup.lsh
 backup.lsh:3: error: `backup` breaks `ensures result` (status 1)
 ```
 
+For a return type that is not `boolean`, `result` is the output. This function must return a port higher than its argument:
+
+```bash file=next-port
+#!/usr/bin/env lucash
+function next_port(start: number): number
+  ensures result > start
+{
+  echo "$start"
+}
+
+next_port 8080
+```
+
+```console
+$ lucash next-port
+8080
+next-port:3: error: `next_port` breaks `ensures result > start` (status 0)
+```
+
 ## Checks before the run
 
 `lsc` finds a broken `requires` clause before the script runs when the arguments of the call are literal text:
@@ -78,27 +100,30 @@ $ lsc scale-web
 scale-web:11:1: error: call of `scale` breaks `requires replicas >= 1 && replicas <= 20` (line 4)
 ```
 
+`lsc` knows strings with parameters in them, such as `"$dir/bin"`, and the method `startsWith`. It skips a clause with another method or with a command substitution.
+
 `lsc` also reports a clause that cannot work, at each level except `off`:
 
-```bash file=size.lsh lsc-errors
-function size(path: string): number
+```bash file=cleanup.lsh lsc-errors
+function cleanup(path: string)
   requires count > 0
   requires status == 0
   ensures result
 {
-  du -s "$path"
+  rm -rf -- "$path"
 }
 ```
 
 ```console
-$ lsc size.lsh
-size.lsh:2:12: error: `count` is not a parameter of `size`
-size.lsh:3:12: error: a `requires` clause cannot use `status`: the body has not run
-size.lsh:4:11: error: `result` needs the return type boolean
+$ lsc cleanup.lsh
+cleanup.lsh:2:12: error: `count` is not a parameter of `cleanup`
+cleanup.lsh:3:12: error: a `requires` clause cannot use `status`: the body has not run
+cleanup.lsh:4:11: error: `result` needs a return type
 ```
 
 ## Limits
 
 - No `ensures` clause runs if the body calls `exit`, or if `set -e` stops the script in the body.
+- If an `ensures` clause uses `result` and the return type is not `boolean`, lucash keeps the output of the body until the body returns, and then writes it. The output does not stream. The body still runs in the current shell, so its changes to variables stay.
 - In a function with an `ensures` clause, the body runs in a second function named `__lucash_body_NAME`. In the body, `FUNCNAME[0]` is that name, and `BASH_SOURCE`, `BASH_LINENO`, and `caller` have one more frame.
 - A [declaration file](/docs/modules/#declaration-files) does not declare contracts. The runtime still checks the contract of an imported function.

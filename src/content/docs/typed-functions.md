@@ -102,10 +102,59 @@ run-tests unit integration e2e
 
 A function name can have a hyphen after its first character, as in bash, for example `run-tests`. A parameter name is a bash variable name.
 
+## Return values
+
+A typed function returns its standard output, the value that `$(name args)` gives. The return type `boolean` is different: it is the exit status, as for each bash command.
+
+```bash file=connect
+#!/usr/bin/env lucash
+function port_of(service: string): number {
+  case "$service" in
+    https) echo 443 ;;
+    ssh) echo 22 ;;
+    *) echo "unknown" ;;
+  esac
+}
+
+function connect(service: string) {
+  local port: number = $(port_of "$service")
+  echo "connecting to port $port"
+}
+
+connect https
+connect gopher
+```
+
+The runtime checks the value where a [typed variable](/docs/typed-variables/) takes it:
+
+```console
+$ lucash connect
+connecting to port 443
+connect:11: error: `port` must be a number, but "unknown" is not a number
+```
+
+`lsc` compares the return type of the function with the type of the variable before the run:
+
+```bash file=lookup lsc-errors
+function host_of(service: string): string {
+  echo "$service.example.com"
+}
+
+function connect(service: string) {
+  local port: number = $(host_of "$service")
+  echo "connecting to port $port"
+}
+```
+
+```console
+$ lsc lookup
+lookup:6:3: error: `port` must be a number, but `host_of` returns a string
+```
+
 ## Contracts
 
 A typed function can also have `requires` and `ensures` clauses. The [contracts page](/docs/contracts/) tells more.
 
 ## Untyped functions
 
-A function without a typed signature is a bash function, and its parameters have the type `any`. In a [strict file](/docs/levels/), `lsc` asks for a typed signature on each function.
+A function without a typed signature is a bash function, and its parameters have the type `any`. In a [strict file](/docs/levels/), `lsc` asks for a typed signature on each function, and a typed function must use its parameter names, not `$1` or `$@`.

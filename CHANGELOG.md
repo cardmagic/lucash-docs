@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add a page for typed variables (`local`, `declare`, `typeset`, and `readonly` with a type), and a page for packages (`gh:` and `git:` imports, `lv`, `lvx`, `lucash.lock`, the module proxy, and the checksum log).
+- Show return values of typed functions, `result` for each return type in contracts, `$( … )` in lucash strings, the new strict rules, and `lsc --help` and `lsc --version`.
+- Install: Homebrew installs release binaries and four commands. Add the archive steps with the latest-release URLs and the checksum check, and the `lv` and `lvx` symlinks for archive and cargo installs.
+- Read the version from the release URLs in the Homebrew formula, and match the checksum files of the releases (`lucash-TARGET.sha256`).
+- The example check fills a temporary package cache from `scripts/example-packages`, so that examples that import a package get a check.
 - Add a contracts page for `requires` and `ensures`, and a contracts step on the home page.
 - Show functions without parameters, rest parameters, names with a hyphen, expressions with operators, and the new import forms.
 - Show the newest lucash release and its archives when a GitHub release has archives.

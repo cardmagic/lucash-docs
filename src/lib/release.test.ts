@@ -11,8 +11,8 @@ const RELEASE_JSON = {
       browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz",
     },
     {
-      name: "lucash-aarch64-apple-darwin.tar.gz.sha256",
-      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz.sha256",
+      name: "lucash-aarch64-apple-darwin.sha256",
+      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.sha256",
     },
     {
       name: "lucash-x86_64-unknown-linux-gnu.tar.gz",

@@ -1,7 +1,7 @@
 ---
 title: Data, loops, and blocks
 description: Declare typed arrays and records with const and var, and walk them with for … of, each blocks, and do blocks.
-order: 4
+order: 5
 ---
 
 ## Declare a value
@@ -35,6 +35,16 @@ const name: string = "web1"
 const greeting: string = "hello $name"
 echo "$greeting"
 ```
+
+A `$( … )` in a lucash string runs the command, with the bash rules for quotes and nested substitutions:
+
+```bash
+const stamp: string = "build $(date +%Y)"
+const user: string = "$(id -un | tr a-z A-Z)"
+echo "$stamp by $user"
+```
+
+If `lsc` cannot read a value, it reports the value. For example, `const stamp: string = "build $(date +%Y"` gives `cannot read the value of \`stamp\`: the expression ends too early`.
 
 Expressions can compare and combine values. Lucash 0.2.0 added these operators, `true`, `false`, and parentheses. The [install section](/#install) tells which version each way of install gives.
 

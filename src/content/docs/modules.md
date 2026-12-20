@@ -1,7 +1,7 @@
 ---
 title: Modules
 description: Split a script into modules with export and import, and give a module its types with a declaration file.
-order: 5
+order: 6
 ---
 
 ## Export and import
@@ -30,6 +30,7 @@ check web2 8081 || echo "web2 is down" >&2
 - Lucash loads each module one time, also when several files import it.
 - A name can have a hyphen, as a function name can: `import { deploy-web } from "./web.lsh"`.
 - `export function`, `export const`, and `export var` mark public names. `export NAME=value` keeps its bash meaning.
+- An import can also name a package from a git repository, such as `gh:acme/retry@^1`. The [packages page](/docs/packages/) tells more.
 
 ## Import a module for its settings
 

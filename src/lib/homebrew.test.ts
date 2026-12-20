@@ -24,6 +24,23 @@ describe("homebrewVersion", () => {
     );
   });
 
+  it("returns the version of the release archives that the formula installs", async () => {
+    const formula = `class Lucash < Formula
+  head do
+    url "https://github.com/cardmagic/lucash.git", branch: "main"
+  end
+
+  on_macos do
+    on_arm do
+      url "https://github.com/cardmagic/lucash/releases/download/v0.3.0/lucash-aarch64-apple-darwin.tar.gz"
+    end
+  end
+end
+`;
+
+    expect(await homebrewVersion(respond(200, formula))).toBe("0.3.0");
+  });
+
   it("returns no version with a warning when the formula has no tag URL", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 

@@ -59,7 +59,7 @@ export async function latestRelease(fetcher: typeof fetch = fetch): Promise<Rele
       .map((asset) => ({
         name: asset.name,
         url: asset.browser_download_url,
-        checksumUrl: urls.get(`${asset.name}.sha256`),
+        checksumUrl: urls.get(asset.name.replace(/\.tar\.gz$/, ".sha256")),
       })),
   };
 }

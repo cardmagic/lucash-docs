@@ -11,10 +11,14 @@ This repo builds https://lucash.org, the site of lucash: a regular old bash shel
 | `pnpm build` | Builds the static site into `dist/`. |
 | `pnpm check` | Runs `astro check`. It needs TypeScript 6. |
 | `pnpm test` | Runs the vitest tests. |
-| `pnpm run check:examples` | Runs `lsc` on each `bash` example in the docs. Set `LSC` to choose the `lsc` program. |
+| `pnpm run check:examples` | Runs `lsc` on each `bash` example in the docs. Set `LSC` to choose the `lsc` program. `LUCASH` defaults to the `lucash` next to it. |
 | `fnox exec -- pnpm run deploy` | Builds and deploys by hand. Workers Builds normally deploys. |
 
 Before you say that work is done, run `pnpm test`, `pnpm check`, `pnpm build`, and `pnpm run check:examples`.
+
+An example that imports a package needs the package in a cache, because `lsc` never uses the network. Put the files of the package in `scripts/example-packages/HOST/OWNER/REPO@VERSION/`. The example check makes a git repository with the tag `vVERSION` from each folder, and `lucash` fetches each one into a temporary cache through `LUCASH_GIT_MIRROR`. The check does not use the proxy, the checksum log, or your own cache.
+
+The example check compares only the exit status of `lsc`. Before you change a `console` block, run its command with the `lucash` and `lsc` of the newest release, and copy the output.
 
 ## Content rules
 

@@ -1,6 +1,6 @@
 const FORMULA_URL = "https://raw.githubusercontent.com/cardmagic/homebrew-tap/main/Formula/lucash.rb";
 
-const TAG_URL = /\/archive\/refs\/tags\/v([0-9][^/"]*)\.tar\.gz/;
+const TAG_URL = /\/(?:archive\/refs\/tags|releases\/download)\/v([0-9][^/"]*?)(?:\.tar\.gz|\/)/;
 
 export async function homebrewVersion(fetcher: typeof fetch = fetch): Promise<string | undefined> {
   let response: Response;

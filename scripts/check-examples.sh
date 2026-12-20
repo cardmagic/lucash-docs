@@ -4,8 +4,41 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 lsc="${LSC:-lsc}"
+lucash="${LUCASH:-$(dirname "$(command -v "$lsc")")/lucash}"
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
+
+export LUCASH_GIT_MIRROR="$work/mirror" LUCASH_PROXY=direct LUCASH_SUMDB=off LUCASH_CACHE="$work/cache"
+unset LUCASH_OFFLINE LUCASH_PRIVATE
+
+publish_package() {
+  local source="$1"
+  local relative="${source#"$root/scripts/example-packages/"}"
+  local path="${relative%@*}" version="${relative##*@}"
+  local repository="$LUCASH_GIT_MIRROR/$path"
+  mkdir -p "$repository"
+  cp -R "$source/." "$repository/"
+  git -C "$repository" init -q
+  git -C "$repository" add -A
+  git -C "$repository" -c user.name=example -c user.email=example@example.invalid -c commit.gpgsign=false commit -qm "v$version"
+  git -C "$repository" -c tag.gpgsign=false tag "v$version"
+  if [[ "$path" == github.com/* ]]; then
+    echo "import \"gh:${path#github.com/}@$version\""
+  else
+    echo "import \"git:$path@$version\""
+  fi
+}
+
+fill_package_cache() {
+  local source
+  for source in "$root"/scripts/example-packages/*/*/*@*; do
+    [[ -d "$source" ]] || continue
+    publish_package "$source"
+  done >"$work/packages.lsh"
+  "$lucash" "$work/packages.lsh"
+}
+
+fill_package_cache
 
 failures=0
 checked=0

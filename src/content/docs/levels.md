@@ -1,7 +1,7 @@
 ---
 title: Strict and strong files
 description: Choose how much lsc checks with a typed line, lucash.toml, a flag, or LUCASH_LEVEL, and let lucash refuse a file with type errors.
-order: 6
+order: 8
 ---
 
 ## Levels
@@ -12,7 +12,7 @@ A level tells `lsc` which rules to check. Each level keeps the rules of the leve
 |---|---|---|
 | `off` | Nothing. The runtime checks still run. | Yes |
 | `basic` (default) | Type errors in typed code. An untyped value has the type `any`. | Yes. A runtime check still stops bad data at a typed boundary. |
-| `strict` | Also each function without a typed signature, and each new name without a declaration. | No |
+| `strict` | Also each function without a typed signature, each new name without a type, `$1` or `$@` in a typed function, and an environment variable without a type. | No |
 | `strong` | Also each value of an unknown type, such as an unquoted string, and code that lsc cannot check, such as `eval`. | No |
 
 At `strict` and `strong`, lucash checks the whole file before it runs. If `lsc` finds an error, lucash prints the errors, runs no line of the file, and exits with status 2.
@@ -42,7 +42,45 @@ lucash: strict-hosts is strict and has 2 type errors. No line ran.
 ## Strict rules
 
 - A function needs a typed signature.
-- A new name needs `var`, `const`, or a declaration command such as `local`. An assignment to a name that `var` declared is allowed.
+- A new name needs `var`, `const`, or a [type](/docs/typed-variables/) on `local`, `declare`, or `typeset`. An assignment to a name that `var` declared is allowed.
+- A flag can give the type: `-i` (`number`), `-a` and `-A` (arrays), and `-r` (a constant). `readonly`, `-n`, and an environment variable (`export` or `-x`) need no type.
+- A typed function uses its parameter names, not `$1` to `$9`, `${N}`, `$@`, or `$*`. `$0` and `$#` are allowed.
+- An environment variable gets a type where the file reads it first, for example `const region: string = "$REGION"`. Later reads need no type. An environment variable is an uppercase name that the file does not declare or set. Shell variables such as `HOME`, `PATH`, and `IFS` have types already.
+
+```bash file=strict-deploy lsc-errors
+#!/usr/bin/env lucash
+# typed: strict
+function deploy(host: string, port: number) {
+  echo "deploying $1 to $REGION"
+  local tries=3
+  echo "$host:$port, $tries tries"
+}
+
+deploy web1 8080
+```
+
+```console
+$ lucash strict-deploy
+strict-deploy:4:8: error: `REGION` comes from the environment; give it a type where the file reads it first, as in `const region: string = "$REGION"`
+strict-deploy:4:8: error: a typed function uses its parameter names, not `$1`
+strict-deploy:5:9: error: `tries` has no declared type; add one, as in `local tries: string`
+lucash: strict-deploy is strict and has 3 type errors. No line ran.
+```
+
+The fixed file:
+
+```bash file=strict-deploy-fixed
+#!/usr/bin/env lucash
+# typed: strict
+const region: string = "$REGION"
+
+function deploy(host: string, port: number) {
+  local tries: number = 3
+  echo "deploying $host:$port to $region, $tries tries"
+}
+
+deploy web1 8080
+```
 
 ## Strong rules
 

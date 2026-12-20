@@ -1,0 +1,10 @@
+export function retry(times: number, ...command: string[]): boolean {
+  local attempt: number = 1
+  until "${command[@]}"; do
+    if (( attempt >= times )); then
+      return 1
+    fi
+    attempt=$((attempt + 1))
+    sleep 1
+  done
+}

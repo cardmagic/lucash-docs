@@ -14,7 +14,40 @@ On macOS and Linux with [Homebrew](https://brew.sh):
 brew install cardmagic/tap/lucash
 ```
 
-Homebrew builds `lucash` and `lsc` from the source of the newest tagged version of lucash, so the first install takes a few minutes. The [install section of the home page](/#install) shows the version that it installs. To build the newest commit on `main` instead, run `brew install --HEAD cardmagic/tap/lucash`.
+Homebrew installs the binaries of a lucash release, so it needs no Rust. The [install section of the home page](/#install) shows the version that it installs. It installs four commands:
+
+- `lucash`, the shell. It runs bash scripts and lucash scripts.
+- `lsc`, the type checker. It finds type errors before a script runs.
+- `lv`, the [package manager](/docs/packages/).
+- `lvx`, which runs a command of a package without an install.
+
+`lv` and `lvx` are other names of the `lucash` binary. To build the newest commit on `main` instead, run `brew install --HEAD cardmagic/tap/lucash`. That build needs Rust.
+
+### From a release archive
+
+Each [release](https://github.com/cardmagic/lucash/releases) has an archive of `lucash` and `lsc` for each system, and a checksum file for each archive. Find the target of your system:
+
+| System | Target |
+|---|---|
+| macOS, Apple silicon | `aarch64-apple-darwin` |
+| macOS, Intel | `x86_64-apple-darwin` |
+| Linux, x86-64 | `x86_64-unknown-linux-gnu` |
+| Linux, ARM64 | `aarch64-unknown-linux-gnu` |
+
+Put the target in place of `TARGET`, and run these commands. They download the newest release, compare its hash with the checksum file, and put the four commands in `~/.local/bin`:
+
+```sh
+curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.tar.gz
+curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.sha256
+shasum -a 256 -c lucash-TARGET.sha256
+tar -xzf lucash-TARGET.tar.gz
+mkdir -p ~/.local/bin
+mv lucash lsc ~/.local/bin/
+ln -sf lucash ~/.local/bin/lv
+ln -sf lucash ~/.local/bin/lvx
+```
+
+On Linux without `shasum`, use `sha256sum -c lucash-TARGET.sha256`. If the newest release has no archive for your system, `curl` stops with an error. Then use Homebrew or cargo. The [install section of the home page](/#install) lists the archives of the newest release.
 
 ### With cargo
 
@@ -23,28 +56,15 @@ Cargo builds the newest commit on `main`. Lucash needs a recent stable Rust, so 
 ```sh
 rustup update stable
 cargo install --locked --git https://github.com/cardmagic/lucash lucash-shell lsc
+ln -sf lucash ~/.cargo/bin/lv
+ln -sf lucash ~/.cargo/bin/lvx
 ```
 
-Cargo puts both programs in `~/.cargo/bin`.
+Cargo puts `lucash` and `lsc` in `~/.cargo/bin`. It does not make `lv` and `lvx`, so the last two commands make them.
 
-### From a release archive
+### Check the install
 
-When a GitHub release of lucash has archives, the [install section of the home page](/#install) lists them, for macOS (Apple silicon and Intel) and Linux (x86-64 and ARM64):
-
-1. Download the archive for your system, for example with `curl -fLO`.
-2. Compare the SHA-256 hash of the archive with its `.sha256` file: `shasum -a 256 lucash-TARGET.tar.gz`.
-3. Unpack the archive, and put `lucash` and `lsc` in a folder on your `PATH`:
-
-```console
-$ tar -xzf lucash-TARGET.tar.gz
-$ mkdir -p ~/.local/bin
-$ mv lucash lsc ~/.local/bin/
-```
-
-Each way installs two programs:
-
-- `lucash`, the shell. It runs bash scripts and lucash scripts.
-- `lsc`, the lucash type checker. It finds type errors before a script runs.
+`lucash --version` and `lsc --version` each print the name and the version of the command.
 
 ## Run a script
 
@@ -97,6 +117,8 @@ ln -s "$PWD/lucash/editors/vim" ~/.vim/pack/lucash/start/lucash
 ## Next steps
 
 - [Typed functions](/docs/typed-functions/): add types to a bash function.
+- [Typed variables](/docs/typed-variables/): put a type on `local`, `declare`, or `readonly`.
 - [Contracts](/docs/contracts/): give a function conditions with `requires` and `ensures`.
 - [Data, loops, and blocks](/docs/data-and-blocks/): declare typed arrays and records.
+- [Packages](/docs/packages/): import code from git repositories with `lv`.
 - [Strict and strong files](/docs/levels/): let lucash refuse a file with type errors.
