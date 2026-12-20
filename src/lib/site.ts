@@ -1,5 +1,5 @@
 export const SITE_URL = "https://lucash.org";
-export const TAGLINE = "A regular old bash shell with modern progressive typing.";
+export const TAGLINE = "A regular old bash shell with modern gradual typing.";
 export const DESCRIPTION =
   "Each bash script is a lucash script. Add types one step at a time. lsc finds type errors before a script runs, and the runtime checks the data that comes in.";
 export const REPOSITORY_URL = "https://github.com/cardmagic/lucash";
