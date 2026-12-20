@@ -66,9 +66,29 @@ export async function latestRelease(fetcher: typeof fetch = fetch): Promise<Rele
 
 export function releaseText(release: Release | undefined): string {
   if (!release) {
-    return "No release yet";
+    return "Releases on GitHub";
   }
   return `Latest release: ${release.tag}, ${release.date}`;
+}
+
+function isArchive(value: unknown): value is ReleaseArchive {
+  const archive = value as Partial<ReleaseArchive> | null;
+  return (
+    typeof archive?.name === "string" &&
+    typeof archive.url === "string" &&
+    (archive.checksumUrl === undefined || typeof archive.checksumUrl === "string")
+  );
+}
+
+export function isRelease(value: unknown): value is Release {
+  const release = value as Partial<Release> | null;
+  return (
+    typeof release?.tag === "string" &&
+    typeof release.url === "string" &&
+    typeof release.date === "string" &&
+    Array.isArray(release.archives) &&
+    release.archives.every(isArchive)
+  );
 }
 
 export function platformName(archive: string): string {

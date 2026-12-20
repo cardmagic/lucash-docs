@@ -10,7 +10,7 @@ This repo builds https://lucash.org, the site of lucash: a regular old bash shel
 | `pnpm dev` | Starts the dev server. |
 | `pnpm build` | Builds the static site into `dist/`. |
 | `pnpm check` | Runs `astro check`. It needs TypeScript 6. |
-| `pnpm test` | Runs the vitest tests. |
+| `pnpm test` | Runs the vitest tests, also the tests of `public/install.sh`. |
 | `pnpm run check:examples` | Runs `lsc` on each `bash` example in the docs. Set `LSC` to choose the `lsc` program. `LUCASH` defaults to the `lucash` next to it. |
 | `fnox exec -- pnpm run deploy` | Builds and deploys by hand. Workers Builds normally deploys. |
 
@@ -28,11 +28,25 @@ The example check compares only the exit status of `lsc`. Before you change a `c
 - A whole file gets a comment line with its name, such as `# check-hosts.lsh`. The comment goes on line 1, after the shebang, or after a `# typed:` line, because `# typed:` must be on line 1 or 2. Readers see the name, and the example check uses it as the file name, so that a command or an import on the same page can name the file. Script names end in `.lsh`.
 - The comment moves the other lines down by one, so copy the line numbers of a `console` block from a real run.
 - Use `console` for terminal sessions and `sh` for commands that are not lucash code.
-- Never type the current lucash version. The site reads each install source at build time and again in the browser:
+- Never type the current lucash version or the bash compatibility score. The site reads each install source at build time and again in the browser:
   - `src/lib/homebrew.ts` reads the tag in the Homebrew formula (`cardmagic/homebrew-tap`, `Formula/lucash.rb`).
   - `src/lib/release.ts` reads the newest GitHub release and its archives.
   - `src/lib/commit.ts` reads the newest commit on `main`.
-- A version that added a feature is a fixed fact, so you can type it. Put it in `since:` in the front matter of a docs page, or pass it to `VersionNote`. The note shows only while Homebrew installs an older version.
+- `src/lib/compat.ts` reads the bash compatibility score at build time only. It makes a sparse clone of the tag of the newest release (`main` when no release is known), with `scripts/lucash/compat.sh` and `brush-shell/tests/cases/compat`. It reads the goal from `goal_percent` in `compat.sh`, and it counts the cases with the patterns of `compat.sh`. If `compat.sh` changes its patterns, change `compat.ts` too, so that the site shows the same number as `just compat-score`.
+- When GitHub fails at build time, the build uses the last known value: the release from `https://lucash.org/release.json`, and the score from `https://lucash.org/compat.json`. Each build writes both files. A build never says that lucash has no release.
+- Never say that each bash script runs unchanged. Bash compatibility is not complete. Link to the score at `/#compatibility`.
+- A version that added a feature is a fixed fact, so you can type it. Put it in `since:` in the front matter of a docs page, or pass it to `VersionNote`. The note shows only while Homebrew installs an older version. When the Homebrew version is not known, the note stays hidden, so that the site does not send users to `--HEAD` for a feature that a release has.
+- Homebrew comes first in each install list. `--HEAD` and cargo go under "From source", because they build `main`.
+
+## The install script
+
+`public/install.sh` is served at https://lucash.org/install.sh. Users run it as `curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh`.
+
+- It is POSIX sh. `tests/install-script.test.ts` runs it with `sh`, `dash`, and `bash`, with a stub `curl` and a stub `uname`, so the tests use no network. The tests also run `shellcheck` when it is installed.
+- It reads the newest release one time, so that the archive and the checksum file come from the same release.
+- It checks the SHA-256 hash, then runs `lucash --version` and `lsc --version` from the archive, before it changes a file in the install folder. A rename puts each binary in place.
+- The targets in `detect_target` must match the matrix of `.github/workflows/lucash-release.yml` in the lucash repo. When the release workflow adds a target, add it to the script and to its tests.
+- After a change, also run the script for real into a scratch folder: `sh public/install.sh --dir "$(mktemp -d)"`.
 - Put each change that a reader can see under `## Unreleased` in `CHANGELOG.md`.
 
 ## Deploy

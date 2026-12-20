@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOlder } from "./version";
+import { isOlder, showsVersionNote } from "./version";
 
 describe("isOlder", () => {
   it("finds an older minor version", () => {
@@ -22,5 +22,16 @@ describe("isOlder", () => {
   it("reads a missing part as 0", () => {
     expect(isOlder("0.2", "0.2.0")).toBe(false);
     expect(isOlder("0.1", "0.1.1")).toBe(true);
+  });
+});
+
+describe("showsVersionNote", () => {
+  it("shows the note only while Homebrew installs a version older than the feature", () => {
+    expect(showsVersionNote("0.2.0", "0.3.0")).toBe(true);
+    expect(showsVersionNote("0.4.0", "0.3.0")).toBe(false);
+  });
+
+  it("hides the note when the Homebrew version is not known", () => {
+    expect(showsVersionNote(undefined, "0.3.0")).toBe(false);
   });
 });

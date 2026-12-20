@@ -1,6 +1,6 @@
 ---
 import { buildHomebrewVersion } from "../lib/build-homebrew";
-import { isOlder } from "../lib/version";
+import { showsVersionNote } from "../lib/version";
 
 interface Props {
   since: string;
@@ -9,7 +9,7 @@ interface Props {
 
 const { since, what } = Astro.props;
 const version = await buildHomebrewVersion();
-const visible = version === undefined || isOlder(version, since);
+const visible = showsVersionNote(version, since);
 ---
 
 <aside data-version-note data-since={since} hidden={!visible} class="mt-4 max-w-2xl rounded-lg border border-line bg-card px-4 py-3 text-sm text-muted">
@@ -20,12 +20,12 @@ const visible = version === undefined || isOlder(version, since);
 
 <script>
   import { homebrewVersion } from "../lib/homebrew";
-  import { isOlder } from "../lib/version";
+  import { showsVersionNote } from "../lib/version";
 
   const version = await homebrewVersion();
   if (version) {
     for (const note of document.querySelectorAll<HTMLElement>("[data-version-note]")) {
-      note.hidden = !isOlder(version, note.dataset.since ?? "0");
+      note.hidden = !showsVersionNote(version, note.dataset.since ?? "0");
       for (const span of note.querySelectorAll<HTMLElement>("[data-homebrew-version]")) {
         span.textContent = version;
       }

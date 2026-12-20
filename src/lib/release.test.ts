@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { latestRelease, platformName, releaseText } from "./release";
+import { isRelease, latestRelease, platformName, releaseText } from "./release";
 
 const RELEASE_JSON = {
   tag_name: "v0.2.0",
@@ -90,8 +90,24 @@ describe("releaseText", () => {
     );
   });
 
-  it("says that there is no release", () => {
-    expect(releaseText(undefined)).toBe("No release yet");
+  it("points to the releases without a claim when no release is known", () => {
+    expect(releaseText(undefined)).toBe("Releases on GitHub");
+  });
+});
+
+describe("isRelease", () => {
+  it("accepts a release that went through JSON, and refuses other values", () => {
+    const release = {
+      tag: "v0.2.0",
+      url: RELEASE_JSON.html_url,
+      date: "2026-12-20",
+      archives: [{ name: "lucash-aarch64-apple-darwin.tar.gz", url: "https://example.invalid/a", checksumUrl: undefined }],
+    };
+
+    expect(isRelease(JSON.parse(JSON.stringify(release)))).toBe(true);
+    expect(isRelease(null)).toBe(false);
+    expect(isRelease({ ...release, tag: 2 })).toBe(false);
+    expect(isRelease({ ...release, archives: [{ name: "lucash.tar.gz" }] })).toBe(false);
   });
 });
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add the install script at https://lucash.org/install.sh. It reads the newest release one time, checks the SHA-256 hash of the archive, runs each binary one time, and only then installs `lucash`, `lsc`, `lv`, and `lvx`.
+- Show the bash compatibility score on the home page: the goal of 95%, the score of the newest release, and the areas with the most cases that do not pass yet. Remove the text that said that each bash script runs unchanged.
+- Make the manual archive steps stop at the first error, with the archive and the checksum file from the same release.
+- Rewrite the quickstart: a bash deploy script, a bad port that `lsc` finds, and the fixed script.
+- Use the last known release and score from lucash.org when GitHub fails at build time. Never say that lucash has no release.
+- Show the note about `--HEAD` only when Homebrew is known to install an older version. Move `--HEAD` to the install from source.
 - Give each example script a name that ends in `.lsh`, and show the name in a comment in the script, so that readers know which file a command runs. The example check reads the name from the comment.
 - Document expressions and `${name@J}`, types and narrowing in `lsc`, blocks on calls, `if` and `while`, `needs`, command declarations in `.d.lsh`, `lv search`, `retract`, `lv lucash install`, and `--posix-bash`.
 - Add a types page and a control-flow page.

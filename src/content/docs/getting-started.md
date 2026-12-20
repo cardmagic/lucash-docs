@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install lucash and lsc, run your first script, and check it for type errors.
+description: Install lucash, add types to a bash deploy script, and let lsc find a bad port before the script runs.
 order: 1
 ---
 
@@ -21,7 +21,39 @@ Homebrew installs the binaries of a lucash release, so it needs no Rust. The [in
 - `lv`, the [package manager](/docs/packages/).
 - `lvx`, which runs a command of a package without an install.
 
-`lv` and `lvx` are other names of the `lucash` binary. To build the newest commit on `main` instead, run `brew install --HEAD cardmagic/tap/lucash`. That build needs Rust.
+`lv` and `lvx` are other names of the `lucash` binary.
+
+### With the install script
+
+On macOS and Linux without Homebrew, run the install script:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh
+```
+
+The script does these steps:
+
+1. It finds the build for your system and the newest release.
+2. It downloads the archive and its checksum file from that release.
+3. It checks the SHA-256 hash of the archive.
+4. It runs `lucash --version` and `lsc --version` from the archive.
+5. It installs `lucash`, `lsc`, `lv`, and `lvx` in `~/.local/bin`.
+
+The script stops at the first error. It changes no file in the install folder before the checks pass, so a bad download cannot replace a `lucash` that works. Read [the script](/install.sh) before you run it.
+
+| Option | What it does |
+|---|---|
+| `--version VERSION` | Installs that release in place of the newest release. |
+| `--dir FOLDER` | Installs in FOLDER. The default is `$LUCASH_BIN`, else `~/.local/bin`. |
+| `--help` | Prints the options. |
+
+Put the options after `sh -s --`:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh -s -- --dir ~/bin
+```
+
+The Linux builds need glibc. On a Linux system without glibc, such as Alpine Linux, the script stops with an error. Then use cargo.
 
 ### From a release archive
 
@@ -34,24 +66,33 @@ Each [release](https://github.com/cardmagic/lucash/releases) has an archive of `
 | Linux, x86-64 | `x86_64-unknown-linux-gnu` |
 | Linux, ARM64 | `aarch64-unknown-linux-gnu` |
 
-Put the target in place of `TARGET`, and run these commands. They download the newest release, compare its hash with the checksum file, and put the four commands in `~/.local/bin`:
+Put the target in place of `TARGET`, and paste these commands into your shell:
 
 ```sh
-curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.tar.gz
-curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.sha256
-shasum -a 256 -c lucash-TARGET.sha256
-tar -xzf lucash-TARGET.tar.gz
-mkdir -p ~/.local/bin
-mv lucash lsc ~/.local/bin/
-ln -sf lucash ~/.local/bin/lv
-ln -sf lucash ~/.local/bin/lvx
+(
+  set -eu
+  target=TARGET
+  latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/cardmagic/lucash/releases/latest)"
+  base="https://github.com/cardmagic/lucash/releases/download/${latest##*/}"
+  cd "$(mktemp -d)"
+  curl -fLO "$base/lucash-$target.tar.gz"
+  curl -fLO "$base/lucash-$target.sha256"
+  shasum -a 256 -c "lucash-$target.sha256"
+  tar -xzf "lucash-$target.tar.gz" lucash lsc
+  mkdir -p ~/.local/bin
+  mv lucash lsc ~/.local/bin/
+  ln -sf lucash ~/.local/bin/lv
+  ln -sf lucash ~/.local/bin/lvx
+)
 ```
 
-On Linux without `shasum`, use `sha256sum -c lucash-TARGET.sha256`. If the newest release has no archive for your system, `curl` stops with an error. Then use Homebrew or cargo. The [install section of the home page](/#install) lists the archives of the newest release.
+- The commands find the newest release one time. Thus the archive and the checksum file come from the same release.
+- The commands run in a subshell with `set -eu`. The first error stops the subshell, so a failed hash check stops the commands before `tar`. Your shell stays open.
+- On Linux without `shasum`, use `sha256sum -c` in its place.
 
-### With cargo
+### From source
 
-Cargo builds the newest commit on `main`. Lucash needs a recent stable Rust, so update Rust first. If you do not have Rust, install it with [rustup](https://rustup.rs).
+A build from source has the newest commit on `main`. It can have changes that no release has yet. Lucash needs a recent stable Rust, so update Rust first. If you do not have Rust, install it with [rustup](https://rustup.rs).
 
 ```sh
 rustup update stable
@@ -60,47 +101,85 @@ ln -sf lucash ~/.cargo/bin/lv
 ln -sf lucash ~/.cargo/bin/lvx
 ```
 
-Cargo puts `lucash` and `lsc` in `~/.cargo/bin`. It does not make `lv` and `lvx`, so the last two commands make them.
+Cargo puts `lucash` and `lsc` in `~/.cargo/bin`. It does not make `lv` and `lvx`, so the last two commands make them. Homebrew can also build `main` from source: `brew install --HEAD cardmagic/tap/lucash`.
 
 ### Check the install
 
 `lucash --version` and `lsc --version` each print the name and the version of the command.
 
-## Run a script
+## Start from a bash script
 
-Each bash script is a lucash script. Put this text in a file named `hello.lsh`:
+This bash script deploys two services. For each service, it copies the build to a host, restarts the service, and waits for the health check of the service. The last line has a bug: the port and the host are in the wrong order.
 
 ```bash
-#!/usr/bin/env lucash
-# hello.lsh
-function greet(name: string) {
-  echo "hello $name"
+#!/usr/bin/env bash
+# deploy.sh
+deploy() {
+  rsync -a "./build/$1/" "$2:/srv/$1/" || return 1
+  ssh "$2" "sudo systemctl restart $1" || return 1
+  curl -sf --retry 5 --retry-connrefused "http://$2:$3/health" > /dev/null || return 1
+  echo "$1 is up on $2:$3"
 }
 
-greet world
+deploy api web1 8080
+deploy worker 8081 web2
 ```
 
-Run the script with lucash, or make it executable and run it directly:
+Bash does not see the bug. It runs `rsync` and `ssh` for a host with the name `8081`, and `curl` asks for the port `web2`. Lucash runs this script as bash too, so it also does not see the bug.
 
-```console
-$ lucash hello.lsh
-hello world
-$ chmod +x hello.lsh
-$ ./hello.lsh
-hello world
+Lucash runs bash scripts, but its bash compatibility is not complete yet. The [score on the home page](/#compatibility) shows how many cases of the bash test suite pass.
+
+## Add types
+
+Copy the script to `deploy.lsh`. Then give the parameters of `deploy` names and types. The calls do not change:
+
+```bash lsc-errors
+#!/usr/bin/env lucash
+# deploy.lsh
+function deploy(service: string, host: string, port: number): boolean {
+  rsync -a "./build/$service/" "$host:/srv/$service/" || return 1
+  ssh "$host" "sudo systemctl restart $service" || return 1
+  curl -sf --retry 5 --retry-connrefused "http://$host:$port/health" > /dev/null || return 1
+  echo "$service is up on $host:$port"
+}
+
+deploy api web1 8080
+deploy worker 8081 web2
 ```
 
-## Check a script
-
-`lsc` reads a script and prints each type error. It does not run the script.
+`lsc` reads the script and finds the bad port. It does not run the script, so no command starts:
 
 ```console
-$ lsc hello.lsh
+$ lsc deploy.lsh
+deploy.lsh:11:20: error: argument 3 of `deploy` must be a number, but "web2" is not a number
 $ echo $?
-0
+1
 ```
 
-When `lsc` finds no error, it prints nothing and exits with status 0. The [lsc page](/docs/lsc/) tells more.
+Lucash also checks the arguments when the script runs. Without `lsc`, the run stops at line 11, but only after the deploy of `api`:
+
+```console
+$ lucash deploy.lsh
+api is up on web1:8080
+deploy.lsh:11: error: argument 3 of `deploy` must be a number, but "web2" is not a number
+```
+
+## Fix the call and run the script
+
+Change line 11 to `deploy worker web2 8081`. Then `lsc` prints nothing and exits with status 0. Run the script with lucash, or make it executable and run it directly. When the hosts answer, the script prints this text:
+
+```console
+$ lsc deploy.lsh
+$ lucash deploy.lsh
+api is up on web1:8080
+worker is up on web2:8081
+$ chmod +x deploy.lsh
+$ ./deploy.lsh
+api is up on web1:8080
+worker is up on web2:8081
+```
+
+The [typed functions page](/docs/typed-functions/) tells more about types on parameters, and the [lsc page](/docs/lsc/) tells more about `lsc`.
 
 ## Use lucash as your shell
 

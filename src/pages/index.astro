@@ -2,14 +2,31 @@
 import { Code } from "astro:components";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CommitStamp from "../components/CommitStamp.astro";
+import CompatMeter from "../components/CompatMeter.astro";
 import HomebrewStamp from "../components/HomebrewStamp.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
 import VersionNote from "../components/VersionNote.astro";
+import { buildCompat } from "../lib/build-compat";
 import { buildRelease } from "../lib/build-release";
+import { CASES_PATH, compatPercent, compatText, openAreas } from "../lib/compat";
 import { platformName } from "../lib/release";
-import { CONTRACTS_SINCE, DESCRIPTION, PACKAGES_SINCE, HOMEBREW_COMMAND, INSTALL_COMMAND, REPOSITORY_URL, SPEC_URL } from "../lib/site";
+import {
+  CONTRACTS_SINCE,
+  DESCRIPTION,
+  HOMEBREW_COMMAND,
+  HOMEBREW_HEAD_COMMAND,
+  INSTALL_COMMAND,
+  INSTALL_SCRIPT_COMMAND,
+  NEW_ISSUE_URL,
+  PACKAGES_SINCE,
+  REPOSITORY_URL,
+  SPEC_URL,
+} from "../lib/site";
 
 const release = await buildRelease();
+const compat = await buildCompat();
+const areas = compat ? openAreas(compat, 8) : [];
+const casesUrl = `${REPOSITORY_URL}/tree/${compat?.ref ?? "main"}/${CASES_PATH}`;
 
 const themes = { light: "github-light", dark: "github-dark" } as const;
 
@@ -68,15 +85,6 @@ const fromSource = `rustup update stable
 ${INSTALL_COMMAND}
 ln -sf lucash ~/.cargo/bin/lv
 ln -sf lucash ~/.cargo/bin/lvx`;
-
-const fromRelease = `curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.tar.gz
-curl -fLO https://github.com/cardmagic/lucash/releases/latest/download/lucash-TARGET.sha256
-shasum -a 256 -c lucash-TARGET.sha256
-tar -xzf lucash-TARGET.tar.gz
-mkdir -p ~/.local/bin
-mv lucash lsc ~/.local/bin/
-ln -sf lucash ~/.local/bin/lv
-ln -sf lucash ~/.local/bin/lvx`;
 
 const packageScript = `#!/usr/bin/env lucash
 # deploy-all.lsh
@@ -155,8 +163,8 @@ const projects = [
 
 const faqs = [
   {
-    question: "Is my bash script a lucash script?",
-    answer: "Yes. Lucash runs plain bash. The new keywords, such as const and var, change only lines that bash rejects as a syntax error or reads as a call to an unknown command. Lucash runs a large bash test suite in bash and in lucash and compares the results. Not all cases pass yet.",
+    question: "Does lucash run my bash script?",
+    answer: `Lucash reads plain bash as bash. The new keywords, such as const and var, change only lines that bash rejects as a syntax error or reads as a call to an unknown command. Bash compatibility is not complete yet. Lucash runs a bash test suite in real bash and in lucash and compares the results. ${compat ? `${compatText(compat)} ` : ""}The Bash compatibility section of this page lists the areas that do not pass yet.`,
   },
   {
     question: "Does lucash compile to bash?",
@@ -208,6 +216,20 @@ const faqJson = {
           <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">View on GitHub</a>
         </div>
         <p class="mt-6 text-sm text-muted">Status: early. <ReleaseStamp />.</p>
+        {
+          compat ? (
+            <a href="#compatibility" class="mt-4 block max-w-md rounded-lg border border-line bg-card px-4 py-3 hover:border-accent">
+              <p class="text-sm">
+                <span class="font-semibold">Bash compatibility: {compatPercent(compat)}% today.</span> <span class="text-muted">The goal is {compat.goal}% of the bash test cases.</span>
+              </p>
+              <CompatMeter score={compat} />
+            </a>
+          ) : (
+            <p class="mt-2 text-sm text-muted">
+              Bash compatibility is not complete yet: read <a href="#compatibility" class="text-accent hover:underline">how it is measured</a>.
+            </p>
+          )
+        }
       </div>
       <div class="min-w-0 space-y-3">
         <Code code={typedFunction} lang="bash" themes={themes} />
@@ -291,7 +313,7 @@ const faqJson = {
       </li>
       <li class="rounded-lg border border-line bg-card p-6">
         <h3 class="font-semibold">Plain bash is valid lucash</h3>
-        <p class="mt-2 text-sm text-muted">Each bash script runs unchanged. You add types to one function at a time, and you do not rewrite the script in a new language.</p>
+        <p class="mt-2 text-sm text-muted">The lucash keywords change only lines that bash cannot run, so lucash reads a bash script as bash. You add types to one function at a time, and you do not rewrite the script in a new language. Bash compatibility is not complete yet: read the <a href="#compatibility" class="text-accent hover:underline">score</a>.</p>
       </li>
       <li class="rounded-lg border border-line bg-card p-6">
         <h3 class="font-semibold">Checks before and during the run</h3>
@@ -322,6 +344,69 @@ const faqJson = {
     </div>
   </section>
 
+  <section id="compatibility" class="border-t border-line">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <h2 class="text-3xl font-bold tracking-tight">Bash compatibility</h2>
+      {
+        compat ? (
+          <div class="mt-3 grid grid-cols-1 gap-10 lg:grid-cols-2">
+            <div class="min-w-0">
+              <p class="max-w-xl text-muted">{compatText(compat)}</p>
+              <div class="mt-6 flex gap-10">
+                <div>
+                  <p class="text-4xl font-bold tracking-tight text-accent">{compatPercent(compat)}%</p>
+                  <p class="mt-1 text-sm text-muted">of the cases pass today</p>
+                </div>
+                <div>
+                  <p class="text-4xl font-bold tracking-tight">{compat.goal}%</p>
+                  <p class="mt-1 text-sm text-muted">the goal</p>
+                </div>
+              </div>
+              <div class="mt-4 max-w-xl"><CompatMeter score={compat} /></div>
+              <p class="mt-6 max-w-xl text-sm text-muted">
+                Each case runs a script in real bash and in lucash. The test compares the output, the error output, and the exit status. A case with a known_failure or skip marker does not count as a pass. To get the same number, run <code class="font-mono">just compat-score</code> in a clone of lucash.
+              </p>
+              <p class="mt-4 max-w-xl text-sm text-muted">
+                Read <a href={casesUrl} class="text-accent hover:underline">each case file of {compat.ref}</a>. If a script runs differently in lucash than in bash, <a href={NEW_ISSUE_URL} class="text-accent hover:underline">report it on GitHub</a>.
+              </p>
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-semibold">The areas with the most cases that do not pass yet</h3>
+              <div class="mt-3 overflow-x-auto rounded-lg border border-line">
+                <table class="w-full min-w-[24rem] text-left text-sm">
+                  <thead class="bg-card">
+                    <tr>
+                      <th class="px-4 py-3 font-semibold">Area</th>
+                      <th class="px-4 py-3 text-right font-semibold">Cases</th>
+                      <th class="px-4 py-3 text-right font-semibold">Pass</th>
+                      <th class="px-4 py-3 text-right font-semibold">Do not pass</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {areas.map((area) => (
+                      <tr class="border-t border-line">
+                        <td class="px-4 py-2 font-mono">
+                          <a href={`${REPOSITORY_URL}/blob/${compat.ref}/${CASES_PATH}/${area.area}.yaml`} class="text-accent hover:underline">{area.area}</a>
+                        </td>
+                        <td class="px-4 py-2 text-right text-muted">{area.cases}</td>
+                        <td class="px-4 py-2 text-right text-muted">{area.passing}</td>
+                        <td class="px-4 py-2 text-right">{area.cases - area.passing}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p class="mt-3 max-w-2xl text-muted">
+            Bash compatibility is not complete yet. Each case of the bash test suite runs a script in real bash and in lucash, and the test compares the results. Read <a href={casesUrl} class="text-accent hover:underline">the case files</a>, and run <code class="font-mono">just compat-score</code> in a clone of lucash to get the score.
+          </p>
+        )
+      }
+    </div>
+  </section>
+
   <section id="install" class="border-y border-line bg-card">
     <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
       <h2 class="text-3xl font-bold tracking-tight">Install</h2>
@@ -329,15 +414,24 @@ const faqJson = {
         <h3 class="text-xl font-semibold">With Homebrew</h3>
         <p class="mt-2 text-muted"><HomebrewStamp /> on macOS and Linux, from the binaries of a release. It needs no Rust. It installs four commands: lucash, the shell; lsc, the type checker; and lv and lvx, the package commands.</p>
         <div class="mt-4"><Code code={HOMEBREW_COMMAND} lang="sh" themes={themes} /></div>
-        <p class="mt-3 text-sm text-muted">To build the newest commit on main instead, run <code class="font-mono">brew install --HEAD cardmagic/tap/lucash</code>. That build needs Rust.</p>
         <VersionNote since={PACKAGES_SINCE} what="packages, typed variables, and return values" />
+      </div>
+      <div class="mt-8 max-w-3xl">
+        <h3 class="text-xl font-semibold">With the install script</h3>
+        <p class="mt-2 text-muted">
+          On macOS and Linux without Homebrew, the script finds the build for your system in the newest release. It checks the SHA-256 hash of the archive and runs each command one time. Then it installs lucash, lsc, lv, and lvx in ~/.local/bin. It stops at the first error, and it changes no file before these checks pass.
+        </p>
+        <div class="mt-4"><Code code={INSTALL_SCRIPT_COMMAND} lang="sh" themes={themes} /></div>
+        <p class="mt-3 text-sm text-muted">
+          Read <a href="/install.sh" class="text-accent hover:underline">the script</a> before you run it. <a href="/docs/getting-started/#with-the-install-script" class="text-accent hover:underline">Getting started</a> shows its options and the steps to install an archive by hand.
+        </p>
       </div>
       {
         release && release.archives.length > 0 ? (
           <div class="mt-8 max-w-3xl">
-            <h3 class="text-xl font-semibold">From a release archive</h3>
+            <h3 class="text-xl font-semibold">The archives of {release.tag}</h3>
             <p class="mt-2 text-muted">
-              Download <a href={release.url} class="text-accent hover:underline">{release.tag}</a> for your system. Put the target of your system in place of TARGET in these commands. They compare the SHA-256 hash of the archive with its .sha256 file, put lucash and lsc in ~/.local/bin, and make lv and lvx. On Linux without shasum, use sha256sum -c.
+              Each archive of <a href={release.url} class="text-accent hover:underline">{release.tag}</a> has lucash and lsc, and a .sha256 file has its SHA-256 hash.
             </p>
             <div class="mt-4 overflow-x-auto rounded-lg border border-line">
               <table class="w-full min-w-[32rem] text-left text-sm">
@@ -359,7 +453,6 @@ const faqJson = {
                 </tbody>
               </table>
             </div>
-            <div class="mt-4"><Code code={fromRelease} lang="sh" themes={themes} /></div>
           </div>
         ) : (
           <p data-release-notice hidden class="mt-8 max-w-3xl text-muted">
@@ -368,9 +461,12 @@ const faqJson = {
         )
       }
       <div class="mt-8 max-w-3xl">
-        <h3 class="text-xl font-semibold">With cargo</h3>
-        <p class="mt-2 text-muted">Cargo builds the newest commit on main: <CommitStamp />. Lucash needs a recent stable Rust, so update Rust first. Cargo does not make lv and lvx, so the last two commands make them.</p>
+        <h3 class="text-xl font-semibold">From source</h3>
+        <p class="mt-2 text-muted">
+          A build from source has the newest commit on main: <CommitStamp />. It can have changes that no release has yet, and it needs a recent stable Rust, so update Rust first. Cargo does not make lv and lvx, so the last two commands make them.
+        </p>
         <div class="mt-4"><Code code={fromSource} lang="sh" themes={themes} /></div>
+        <p class="mt-3 text-sm text-muted">Homebrew can also build main from source: <code class="font-mono">{HOMEBREW_HEAD_COMMAND}</code>.</p>
         <p class="mt-4 text-sm text-muted">No Rust? Install it with <a href="https://rustup.rs" class="text-accent hover:underline">rustup</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.</p>
       </div>
     </div>

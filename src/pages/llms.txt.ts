@@ -1,11 +1,22 @@
 import type { APIRoute } from "astro";
+import { buildCompat } from "../lib/build-compat";
 import { buildHomebrewVersion } from "../lib/build-homebrew";
 import { buildRelease } from "../lib/build-release";
-import { isOlder } from "../lib/version";
-import { HOMEBREW_COMMAND, PACKAGES_SINCE, INSTALL_COMMAND, REPOSITORY_URL, SITE_URL, SPEC_URL } from "../lib/site";
+import { compatText } from "../lib/compat";
+import { showsVersionNote } from "../lib/version";
+import {
+  HOMEBREW_COMMAND,
+  HOMEBREW_HEAD_COMMAND,
+  INSTALL_COMMAND,
+  INSTALL_SCRIPT_COMMAND,
+  PACKAGES_SINCE,
+  REPOSITORY_URL,
+  SITE_URL,
+  SPEC_URL,
+} from "../lib/site";
 
 const DOCS = [
-  ["getting-started", "Getting started", "install lucash, lsc, lv, and lvx with Homebrew, a release archive, or cargo; run a script; and the vim package."],
+  ["getting-started", "Getting started", "install lucash, lsc, lv, and lvx with Homebrew, the install script, a release archive, or cargo; add types to a bash deploy script; check it with lsc; and the vim package."],
   ["typed-functions", "Typed functions", "typed signatures, optional parameters, functions without parameters, rest parameters, return values, and their checks."],
   ["typed-variables", "Typed variables", "types on local, declare, typeset, and readonly, and the check of each later assignment."],
   ["contracts", "Contracts", "requires and ensures clauses, result and status, and how the runtime and lsc check them."],
@@ -21,27 +32,32 @@ const DOCS = [
 export const GET: APIRoute = async () => {
   const release = await buildRelease();
   const homebrew = await buildHomebrewVersion();
+  const compat = await buildCompat();
   const homebrewVersion = homebrew ? ` ${homebrew}` : "";
   const homebrewLine = `- Install with Homebrew on macOS and Linux: ${HOMEBREW_COMMAND}. Homebrew installs the release binaries of lucash${homebrewVersion}, with four commands: lucash, lsc, lv, and lvx. lv and lvx are other names of the lucash binary.`;
-  const packagesLine =
-    homebrew === undefined || isOlder(homebrew, PACKAGES_SINCE)
-      ? `\n- Lucash ${PACKAGES_SINCE} added packages, typed variables, and return values. Until Homebrew installs that version, get them with brew install --HEAD cardmagic/tap/lucash or with cargo.`
-      : "";
+  const packagesLine = showsVersionNote(homebrew, PACKAGES_SINCE)
+    ? `\n- Lucash ${PACKAGES_SINCE} added packages, typed variables, and return values. Until Homebrew installs that version, get them with ${HOMEBREW_HEAD_COMMAND} or with cargo.`
+    : "";
+  const scriptLine = `\n- Or run the install script on macOS and Linux: ${INSTALL_SCRIPT_COMMAND}. It installs the newest release in ~/.local/bin after it checks the SHA-256 hash of the archive. Pass options after sh -s --, such as --version VERSION or --dir FOLDER.`;
   const releaseLine =
     release && release.archives.length > 0
-      ? `\n- Or download the archive for your system from the newest release, ${release.tag}: ${release.url}. Each archive has lucash and lsc, and a .sha256 checksum file. Make lv and lvx as symlinks to lucash.`
+      ? `\n- Or download the archive for your system from the newest release, ${release.tag}: ${release.url}. Each archive has lucash and lsc, and a .sha256 checksum file. Check the hash before you extract the archive. Make lv and lvx as symlinks to lucash.`
       : "";
   const cargoLine = `- Or build the newest commit on main with cargo: rustup update stable, then ${INSTALL_COMMAND}. Then make lv and lvx as symlinks to lucash.`;
-  const install = `${homebrewLine}${packagesLine}${releaseLine}\n${cargoLine}`;
+  const install = `${homebrewLine}${packagesLine}${scriptLine}${releaseLine}\n${cargoLine}`;
+  const compatLine = compat
+    ? `- Bash compatibility is not complete yet. ${compatText(compat)} Each case runs a script in real bash and in lucash and compares the output, the error output, and the exit status. The score of each area is at ${SITE_URL}/#compatibility.`
+    : `- Bash compatibility is not complete yet. Each case of the bash test suite runs a script in real bash and in lucash and compares the results.`;
   const docs = DOCS.map(([id, title, text]) => `- [${title}](${SITE_URL}/docs/${id}/): ${text}`).join("\n");
   const body = `# lucash
 
-> Lucash is a regular old bash shell with modern gradual typing. Each bash script is a lucash script. A user adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, and the runtime checks a declared type where outside data comes in.
+> Lucash is a regular old bash shell with modern gradual typing. A user starts from a bash script and adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, and the runtime checks a declared type where outside data comes in.
 
 Facts:
 
 - Lucash is a shell, not a compiler. It does not compile to bash.
-- Plain bash is valid lucash. New syntax starts only after a lucash keyword: var, const, type, a typed function, for (… of …), if (…), while (…), needs, import, or a name that var or const declared. lucash --posix-bash turns the keywords off.
+${compatLine}
+- Plain bash is valid lucash syntax. New syntax starts only after a lucash keyword: var, const, type, a typed function, for (… of …), if (…), while (…), needs, import, or a name that var or const declared. lucash --posix-bash turns the keywords off.
 - A typed function returns its standard output, the value that $(name args) gives. The return type boolean is the exit status.
 - local, declare, typeset, and readonly can give a type to a bash variable, as in \`local count: number = 0\`. The runtime checks each later assignment, also from read, mapfile, and printf -v.
 - A typed function can have a contract: requires and ensures clauses between its signature and the { of its body. The runtime checks each clause at each call, and a broken clause stops the script with status 2.

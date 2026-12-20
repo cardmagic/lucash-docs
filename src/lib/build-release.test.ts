@@ -1,13 +1,31 @@
 import { expect, it, vi } from "vitest";
 import { buildRelease } from "./build-release";
 
-it("asks GitHub one time for each build, also when many pages show the release", async () => {
-  const fetcher = vi.fn(async () => new Response(JSON.stringify({ message: "Not Found" }), { status: 404 }));
+const LAST_KNOWN = {
+  tag: "v0.4.0",
+  url: "https://github.com/cardmagic/lucash/releases/tag/v0.4.0",
+  date: "2026-12-20",
+  archives: [],
+};
+
+it("asks GitHub one time for each build, and uses the last known release when GitHub fails", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const fetcher = vi.fn(async (url: string | URL | Request) => {
+    if (String(url).startsWith("https://lucash.org/")) {
+      return new Response(JSON.stringify(LAST_KNOWN));
+    }
+    return new Response(JSON.stringify({ message: "API rate limit exceeded" }), {
+      status: 403,
+      headers: { "x-ratelimit-remaining": "0" },
+    });
+  });
 
   const first = await buildRelease(fetcher);
   const second = await buildRelease(fetcher);
 
-  expect(fetcher).toHaveBeenCalledTimes(1);
-  expect(first).toBeUndefined();
-  expect(second).toBeUndefined();
+  expect(fetcher.mock.calls.filter(([url]) => String(url).startsWith("https://api.github.com/"))).toHaveLength(1);
+  expect(fetcher).toHaveBeenCalledWith("https://lucash.org/release.json");
+  expect(first).toEqual(LAST_KNOWN);
+  expect(second).toEqual(LAST_KNOWN);
+  warn.mockRestore();
 });
