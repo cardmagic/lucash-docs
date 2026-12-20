@@ -14,3 +14,6 @@ export const HOMEBREW_HEAD_COMMAND = "brew install --HEAD cardmagic/tap/lucash";
 export const INSTALL_SCRIPT_COMMAND = `curl --proto '=https' --tlsv1.2 -fsSL ${SITE_URL}/install.sh | sh`;
 export const NEW_ISSUE_URL = `${REPOSITORY_URL}/issues/new`;
 export const HOMEBREW_FORMULA_URL = "https://github.com/cardmagic/homebrew-tap/blob/main/Formula/lucash.rb";
+export const PLAYGROUND_URL = "https://play.lucash.org";
+export const PLAYGROUND_SHELL_URL = `${PLAYGROUND_URL}/#shell`;
+export const EMBED_URL = `${PLAYGROUND_URL}/embed`;

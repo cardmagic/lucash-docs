@@ -5,6 +5,7 @@ import CommitStamp from "../components/CommitStamp.astro";
 import CompatMeter from "../components/CompatMeter.astro";
 import HomebrewStamp from "../components/HomebrewStamp.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
+import ShellEmbed from "../components/ShellEmbed.astro";
 import VersionNote from "../components/VersionNote.astro";
 import { buildCompat } from "../lib/build-compat";
 import { buildRelease } from "../lib/build-release";
@@ -205,8 +206,7 @@ const faqJson = {
   <section class="border-b border-line">
     <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-24">
       <div class="min-w-0">
-        <p class="font-mono text-sm text-accent">$ lucash script.lsh</p>
-        <h1 class="mt-4 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+        <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
           A regular old bash shell with <span class="text-accent">modern gradual typing.</span>
         </h1>
         <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">A real shell, not a compiler</p>
@@ -231,10 +231,10 @@ const faqJson = {
           )
         }
       </div>
-      <div class="min-w-0 space-y-3">
+      <ShellEmbed>
         <Code code={typedFunction} lang="bash" themes={themes} />
         <Code code={lscError} lang="console" themes={themes} />
-      </div>
+      </ShellEmbed>
     </div>
   </section>
 

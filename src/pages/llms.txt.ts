@@ -10,6 +10,7 @@ import {
   INSTALL_COMMAND,
   INSTALL_SCRIPT_COMMAND,
   PACKAGES_SINCE,
+  PLAYGROUND_URL,
   REPOSITORY_URL,
   SITE_URL,
   SPEC_URL,
@@ -65,6 +66,7 @@ ${compatLine}
 - lsc is the type checker. It prints errors as file:line:column: error: message, and exits with status 0 (no errors), 1 (errors), or 2 (a command line that is not valid).
 - Levels: off, basic (the default), strict, and strong. A line \`# typed: strict\` or \`# typed: strong\` sets the level of a file. At strict and strong, lucash runs no line of a file with a type error and exits with status 2.
 ${install}
+- Try lucash in a browser at ${PLAYGROUND_URL}. It runs lucash and lsc as WebAssembly, with a Shell tab and a Script tab that checks a script with lsc.
 - The license is MIT. The source is at ${REPOSITORY_URL}.
 
 ## Docs
