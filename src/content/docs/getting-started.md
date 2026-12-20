@@ -36,7 +36,7 @@ The script does these steps:
 1. It finds the build for your system and the newest release.
 2. It downloads the archive and its checksum file from that release.
 3. It checks the SHA-256 hash of the archive.
-4. If the [GitHub CLI](https://cli.github.com) (`gh`) is logged in, it checks the build attestation of the archive. The attestation shows that the release workflow of `cardmagic/lucash` built the archive on a GitHub-hosted runner. Releases after v0.4.0 have an attestation.
+4. If the [GitHub CLI](https://cli.github.com) (`gh`) is logged in, it checks the build attestation of the archive. The attestation shows that the release workflow built the archive on a GitHub-hosted runner. The script checks v0.5.0 against its original workflow under `cardmagic/lucash` and its exact source commit. For later releases, it checks `lucash-org/lucash`. Releases after v0.4.0 have an attestation.
 5. It runs `lucash --version` and `lsc --version` from the archive.
 6. It installs `lucash`, `lsc`, `lv`, and `lvx` in `~/.local/bin`.
 
@@ -59,7 +59,7 @@ The Linux builds need glibc. On a Linux system without glibc, such as Alpine Lin
 
 ### From a release archive
 
-Each [release](https://github.com/cardmagic/lucash/releases) has an archive of `lucash` and `lsc` for each system, and a checksum file for each archive. Find the target of your system:
+Each [release](https://github.com/lucash-org/lucash/releases) has an archive of `lucash` and `lsc` for each system, and a checksum file for each archive. Find the target of your system:
 
 | System | Target |
 |---|---|
@@ -74,8 +74,8 @@ Put the target in place of `TARGET`, and paste these commands into your shell:
 (
   set -eu
   target=TARGET
-  latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/cardmagic/lucash/releases/latest)"
-  base="https://github.com/cardmagic/lucash/releases/download/${latest##*/}"
+  latest="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/lucash-org/lucash/releases/latest)"
+  base="https://github.com/lucash-org/lucash/releases/download/${latest##*/}"
   cd "$(mktemp -d)"
   curl -fLO "$base/lucash-$target.tar.gz"
   curl -fLO "$base/lucash-$target.sha256"
@@ -98,7 +98,7 @@ A build from source has the newest commit on `main`. It can have changes that no
 
 ```sh
 rustup update stable
-cargo install --locked --git https://github.com/cardmagic/lucash lucash-shell lsc
+cargo install --locked --git https://github.com/lucash-org/lucash lucash-shell lsc
 ln -sf lucash ~/.cargo/bin/lv
 ln -sf lucash ~/.cargo/bin/lvx
 ```

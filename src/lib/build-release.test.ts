@@ -3,7 +3,7 @@ import { buildRelease } from "./build-release";
 
 const LAST_KNOWN = {
   tag: "v0.4.0",
-  url: "https://github.com/cardmagic/lucash/releases/tag/v0.4.0",
+  url: "https://github.com/lucash-org/lucash/releases/tag/v0.4.0",
   date: "2026-12-20",
   archives: [],
 };

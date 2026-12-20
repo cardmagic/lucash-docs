@@ -3,7 +3,7 @@ import { latestCommit, stampText } from "./commit";
 
 const COMMIT_JSON = {
   sha: "4f73c7f2a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4",
-  html_url: "https://github.com/cardmagic/lucash/commit/4f73c7f2a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4",
+  html_url: "https://github.com/lucash-org/lucash/commit/4f73c7f2a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4",
   commit: { committer: { date: "2026-12-19T15:42:00Z" } },
 };
 
@@ -18,7 +18,7 @@ describe("latestCommit", () => {
     const commit = await latestCommit(fetcher);
 
     expect(fetcher).toHaveBeenCalledWith(
-      "https://api.github.com/repos/cardmagic/lucash/commits/main",
+      "https://api.github.com/repos/lucash-org/lucash/commits/main",
       expect.objectContaining({ headers: expect.objectContaining({ Accept: "application/vnd.github+json" }) }),
     );
     expect(commit).toEqual({

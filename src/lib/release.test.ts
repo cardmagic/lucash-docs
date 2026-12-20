@@ -3,20 +3,20 @@ import { isRelease, latestRelease, platformName, releaseText } from "./release";
 
 const RELEASE_JSON = {
   tag_name: "v0.2.0",
-  html_url: "https://github.com/cardmagic/lucash/releases/tag/v0.2.0",
+  html_url: "https://github.com/lucash-org/lucash/releases/tag/v0.2.0",
   published_at: "2026-12-20T10:00:00Z",
   assets: [
     {
       name: "lucash-aarch64-apple-darwin.tar.gz",
-      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz",
+      browser_download_url: "https://github.com/lucash-org/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.tar.gz",
     },
     {
       name: "lucash-aarch64-apple-darwin.sha256",
-      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.sha256",
+      browser_download_url: "https://github.com/lucash-org/lucash/releases/download/v0.2.0/lucash-aarch64-apple-darwin.sha256",
     },
     {
       name: "lucash-x86_64-unknown-linux-gnu.tar.gz",
-      browser_download_url: "https://github.com/cardmagic/lucash/releases/download/v0.2.0/lucash-x86_64-unknown-linux-gnu.tar.gz",
+      browser_download_url: "https://github.com/lucash-org/lucash/releases/download/v0.2.0/lucash-x86_64-unknown-linux-gnu.tar.gz",
     },
   ],
 };
@@ -32,7 +32,7 @@ describe("latestRelease", () => {
     const release = await latestRelease(fetcher);
 
     expect(fetcher).toHaveBeenCalledWith(
-      "https://api.github.com/repos/cardmagic/lucash/releases/latest",
+      "https://api.github.com/repos/lucash-org/lucash/releases/latest",
       expect.objectContaining({ headers: expect.objectContaining({ Accept: "application/vnd.github+json" }) }),
     );
     expect(release).toEqual({

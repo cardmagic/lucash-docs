@@ -11,7 +11,7 @@ export interface Release {
   archives: ReleaseArchive[];
 }
 
-const LATEST_RELEASE_URL = "https://api.github.com/repos/cardmagic/lucash/releases/latest";
+const LATEST_RELEASE_URL = "https://api.github.com/repos/lucash-org/lucash/releases/latest";
 
 const PLATFORMS: Record<string, string> = {
   "aarch64-apple-darwin": "macOS, Apple silicon",

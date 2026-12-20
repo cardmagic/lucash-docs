@@ -6,7 +6,7 @@ const CASES = "cases:\n  - name: \"one\"\n  - name: \"two\"\n    known_failure: 
 
 const RELEASE_JSON = {
   tag_name: "v0.4.0",
-  html_url: "https://github.com/cardmagic/lucash/releases/tag/v0.4.0",
+  html_url: "https://github.com/lucash-org/lucash/releases/tag/v0.4.0",
   published_at: "2026-12-20T10:00:00Z",
   assets: [],
 };

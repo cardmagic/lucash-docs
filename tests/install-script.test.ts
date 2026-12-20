@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 const SCRIPT = resolve(__dirname, "../public/install.sh");
-const DOWNLOADS = "https://github.com/cardmagic/lucash/releases/download/";
+const DOWNLOADS = "https://github.com/lucash-org/lucash/releases/download/";
 
 const CURL = `#!/bin/sh
 output=""
@@ -25,7 +25,7 @@ done
 echo "$url" >>"$CURL_LOG"
 if [ -n "$write_out" ]; then
   [ -n "\${FAKE_LATEST:-}" ] || exit 22
-  printf '%s' "https://github.com/cardmagic/lucash/releases/tag/$FAKE_LATEST"
+  printf '%s' "https://github.com/lucash-org/lucash/releases/tag/$FAKE_LATEST"
   exit 0
 fi
 file="$FAKE_RELEASES/\${url#${DOWNLOADS}}"
@@ -192,7 +192,7 @@ describe("install.sh", () => {
     expect(readlinkSync(join(folder, "lv"))).toBe("lucash");
     expect(readlinkSync(join(folder, "lvx"))).toBe("lucash");
     expect(run.urls).toEqual([
-      "https://github.com/cardmagic/lucash/releases/latest",
+      "https://github.com/lucash-org/lucash/releases/latest",
       `${DOWNLOADS}v9.9.9/lucash-aarch64-apple-darwin.tar.gz`,
       `${DOWNLOADS}v9.9.9/lucash-aarch64-apple-darwin.sha256`,
     ]);
@@ -331,8 +331,25 @@ describe("install.sh", () => {
   describe("the build attestation", () => {
     const VERIFY = (ref: string) =>
       new RegExp(
-        `^attestation verify \\S+/lucash-aarch64-apple-darwin\\.tar\\.gz --repo cardmagic/lucash --signer-workflow cardmagic/lucash/\\.github/workflows/lucash-release\\.yml --source-ref ${ref} --deny-self-hosted-runners$`,
+        `^attestation verify \\S+/lucash-aarch64-apple-darwin\\.tar\\.gz --repo lucash-org/lucash --signer-workflow lucash-org/lucash/\\.github/workflows/lucash-release\\.yml --source-ref ${ref} --deny-self-hosted-runners$`,
       );
+
+    it("binds the pre-transfer release to its original workflow, tag and commit", () => {
+      const paths = fixture();
+      publish(paths, "v0.5.0", "aarch64-apple-darwin");
+      const run = install(paths, ["--dir", join(paths.root, "bin"), "--require-attestation"], { latest: "v0.5.0", gh: {} });
+      expect(run.status).toBe(0);
+      expect(run.ghCalls).toHaveLength(1);
+      expect(run.ghCalls[0]).toContain("--owner cardmagic --source-digest fee62cea85e52ebfb405f1ef98d93238447fb96e --signer-workflow cardmagic/lucash/.github/workflows/lucash-release.yml --source-ref refs/tags/v0.5.0 --deny-self-hosted-runners");
+    });
+
+    it("does not accept a main rebuild for the pre-transfer release", () => {
+      const paths = fixture();
+      publish(paths, "v0.5.0", "aarch64-apple-darwin");
+      const run = install(paths, ["--dir", join(paths.root, "bin")], { latest: "v0.5.0", gh: { passRef: "refs/heads/main" } });
+      expect(run.status).toBe(1);
+      expect(run.ghCalls).toHaveLength(1);
+    });
 
     it("checks the attestation of the tag with gh before an install", () => {
       const paths = fixture();
@@ -367,7 +384,7 @@ describe("install.sh", () => {
 
       expect(run.status).toBe(1);
       expect(run.stderr).toContain("gh: verification failed");
-      expect(run.stderr).toContain("error: the build attestation of lucash-aarch64-apple-darwin.tar.gz does not match the release workflow of cardmagic/lucash");
+      expect(run.stderr).toContain("error: the build attestation of lucash-aarch64-apple-darwin.tar.gz does not match the release workflow of lucash-org/lucash");
       expect(existsSync(folder)).toBe(false);
     });
 

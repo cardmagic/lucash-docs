@@ -4,7 +4,7 @@ export interface Commit {
   url: string;
 }
 
-const LATEST_COMMIT_URL = "https://api.github.com/repos/cardmagic/lucash/commits/main";
+const LATEST_COMMIT_URL = "https://api.github.com/repos/lucash-org/lucash/commits/main";
 
 interface CommitResponse {
   sha: string;

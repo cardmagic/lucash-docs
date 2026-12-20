@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Installs lucash, lsc, lv, and lvx from a GitHub release of cardmagic/lucash.
+# Installs lucash, lsc, lv, and lvx from a GitHub release of lucash-org/lucash.
 #
 #   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh
 #   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh -s -- --version 0.4.0
@@ -11,8 +11,8 @@
 
 set -eu
 
-REPOSITORY="cardmagic/lucash"
-RELEASE_WORKFLOW="${REPOSITORY}/.github/workflows/lucash-release.yml"
+REPOSITORY="lucash-org/lucash"
+RELEASE_WORKFLOW=".github/workflows/lucash-release.yml"
 LAST_UNATTESTED="0.4.0"
 OTHER_WAYS="read https://lucash.org/docs/getting-started/ for other ways to install"
 
@@ -32,7 +32,7 @@ Options:
   -h, --help           Print this help.
 
 The script checks the SHA-256 hash of the archive before it installs a file. When the
-GitHub CLI (gh) is logged in, it also checks that the release workflow of cardmagic/lucash
+GitHub CLI (gh) is logged in, it also checks that the release workflow for the selected tag
 built the archive on a GitHub-hosted runner.
 EOF
 }
@@ -180,11 +180,17 @@ find_gh() {
 }
 
 check_attestation() {
+    signer="${REPOSITORY}"
+    set -- --repo "${REPOSITORY}"
+    if [ "${tag}" = v0.5.0 ]; then
+        signer="cardmagic/lucash"
+        set -- --owner cardmagic --source-digest fee62cea85e52ebfb405f1ef98d93238447fb96e
+    fi
     for source_ref in "refs/tags/${tag}" refs/heads/main; do
         gh_status=0
         gh attestation verify "${tmp_dir}/${archive}" \
-            --repo "${REPOSITORY}" \
-            --signer-workflow "${RELEASE_WORKFLOW}" \
+            "$@" \
+            --signer-workflow "${signer}/${RELEASE_WORKFLOW}" \
             --source-ref "${source_ref}" \
             --deny-self-hosted-runners \
             >/dev/null 2>"${tmp_dir}/gh.err" || gh_status=$?
@@ -195,9 +201,10 @@ check_attestation() {
             gh_problem="the GitHub CLI (gh) is not logged in"
             return
         fi
+        [ "${tag}" != v0.5.0 ] || break
     done
     cat "${tmp_dir}/gh.err" >&2
-    die "the build attestation of ${archive} does not match the release workflow of ${REPOSITORY}"
+    die "the build attestation of ${archive} does not match the release workflow of ${signer}"
 }
 
 verify_attestation() {
