@@ -30,8 +30,9 @@ check web1 8080 || echo "web1 is down" >&2
 
 - Each parameter becomes a local variable of the function. `$1` and `$2` still work.
 - `= 80` gives a default value for a missing argument.
+- `?` marks an optional parameter: `verbose?: boolean`. Without its argument, the parameter is empty text. An optional parameter cannot also have a default value.
 - The return type `boolean` is the exit status: 0 is `true`, and each other status is `false`.
-- A call stays a bash call. Each argument is text.
+- A call stays a bash call. Each argument is text. The runtime converts each argument to the parameter type.
 
 ## Checks before the run
 
@@ -74,7 +75,7 @@ $ echo $?
 2
 ```
 
-Today the runtime checks parameters of the type `number`. A parameter of another type receives the text as it is.
+The runtime checks each typed parameter, not only `number`. A type that takes each text, such as `string`, gets no check.
 
 ## Functions without parameters
 
@@ -90,7 +91,7 @@ cleanup
 
 ## Rest parameters
 
-A rest parameter `...name: string[]` binds each remaining argument to one element of an array. It must be the last parameter. Its type is `string[]`, because each argument is text.
+A rest parameter `...name: string[]` binds each remaining argument to one element of an array. It is the last parameter, or the parameter before a last `block` parameter. Its type is `string[]`, because each argument is text.
 
 ```bash
 function run-tests(...arguments: string[]) {
@@ -151,9 +152,24 @@ $ lsc lookup
 lookup:6:3: error: `port` must be a number, but `host_of` returns a string
 ```
 
+## Optional parameters
+
+```bash
+function greet(name: string, verbose?: boolean) {
+  echo "$name $verbose"
+}
+
+greet world
+greet world true
+```
+
+## Block parameters
+
+A last parameter of the type `block` takes the name of a function, usually the function of a [block on the call](/docs/data-and-blocks/#blocks-on-calls).
+
 ## Contracts
 
-A typed function can also have `requires` and `ensures` clauses. The [contracts page](/docs/contracts/) tells more.
+A typed function can also have `requires` and `ensures` clauses. The [contracts page](/docs/contracts/) tells more. The [types page](/docs/types/) lists unions, object types, and aliases.
 
 ## Untyped functions
 

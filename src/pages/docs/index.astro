@@ -5,7 +5,7 @@ import DocsLayout from "../../layouts/DocsLayout.astro";
 const docs = (await getCollection("docs")).sort((left, right) => left.data.order - right.data.order);
 ---
 
-<DocsLayout title="Docs" description="Learn lucash: install it, add types to bash, split scripts into modules, and check them with lsc.">
+  <DocsLayout title="Docs" description="Learn lucash: install it, add types to bash, write expressions and control flow, split scripts into modules, and check them with lsc.">
   <h1>Docs</h1>
   <p class="lead">Learn lucash one step at a time. Each page shows examples that lucash runs today.</p>
   <div class="not-prose grid grid-cols-1 gap-4 sm:grid-cols-2">

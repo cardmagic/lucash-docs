@@ -1,7 +1,7 @@
 ---
 title: Modules
 description: Split a script into modules with export and import, and give a module its types with a declaration file.
-order: 6
+order: 8
 ---
 
 ## Export and import
@@ -29,7 +29,7 @@ check web2 8081 || echo "web2 is down" >&2
 - A path that starts with `./` or `../` is relative to the real path of the file that imports it. A symlink to the file does not change where its modules are.
 - Lucash loads each module one time, also when several files import it.
 - A name can have a hyphen, as a function name can: `import { deploy-web } from "./web.lsh"`.
-- `export function`, `export const`, and `export var` mark public names. `export NAME=value` keeps its bash meaning.
+- `export function`, `export const`, `export var`, and `export type` mark public names. `export NAME=value` keeps its bash meaning.
 - An import can also name a package from a git repository, such as `gh:acme/retry@^1`. The [packages page](/docs/packages/) tells more.
 
 ## Import a module for its settings
@@ -92,6 +92,41 @@ A declaration file gives the types of the exports of a module, the same as a `.d
 export function check(host: string, port: number): boolean
 ```
 
-- Each line is blank, a comment, `export function name(parameters): type` without a body, `export const name: type`, or `export var name: type`.
+- Each line is blank, a comment, `export function name(parameters): type` without a body, `export const name: type`, `export var name: type`, `export type Name = type`, or `command name(parameters): type`.
 - `lsc hosts.d.lsh` checks that each line is a declaration, that `hosts.lsh` exports each declared name, and that each declared function has the same parameter types as in the module.
 - A [strong file](/docs/levels/) can import a module that is not strict or strong, if the module has a declaration file without errors.
+- The runtime does not read declaration files.
+
+## Declarations of commands
+
+A declaration file can also give the types of external commands, such as `nproc` or `sleep`. `lsc` reads the types. The runtime does not check the arguments or the output of an external command.
+
+```bash file=tools.d.lsh
+command nproc(): number
+command sleep(seconds: number): boolean
+```
+
+```bash file=show-cores lsc-errors
+#!/usr/bin/env lucash
+import "./tools.d.lsh"
+
+function show() {
+  local cores: number = $(nproc)
+  echo "$cores"
+}
+
+show
+sleep soon
+```
+
+```console
+$ lsc show-cores
+show-cores:10:7: error: argument 1 of `sleep` must be a number, but "soon" is not a number
+```
+
+A file gets the commands of a declaration file in two ways:
+
+1. An import of the file: `import "./tools.d.lsh"`. The import binds no names. The runtime loads nothing for it.
+2. `declarations = ["types/tools.d.lsh"]` in the `[types]` table of `lucash.toml`. The commands apply to each file of the project.
+
+A declaration file with only `command` lines belongs to no module.

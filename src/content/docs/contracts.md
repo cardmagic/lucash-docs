@@ -100,7 +100,7 @@ $ lsc scale-web
 scale-web:11:1: error: call of `scale` breaks `requires replicas >= 1 && replicas <= 20` (line 4)
 ```
 
-`lsc` knows strings with parameters in them, such as `"$dir/bin"`, and the method `startsWith`. It skips a clause with another method or with a command substitution.
+`lsc` knows strings with parameters in them, such as `"$dir/bin"`, `length`, and the string methods `startsWith`, `endsWith`, `includes`, `trim`, `toUpperCase`, and `toLowerCase`. It skips a clause with another method, an index, `?.`, a call, or a command substitution.
 
 `lsc` also reports a clause that cannot work, at each level except `off`:
 

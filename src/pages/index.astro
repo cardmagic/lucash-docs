@@ -105,9 +105,19 @@ const features = [
     href: "/docs/contracts/",
   },
   {
+    title: "Types",
+    text: "Name a type with type, use a union or an object type, and let lsc narrow a type in an if branch.",
+    href: "/docs/types/",
+  },
+  {
     title: "Typed data and blocks",
-    text: "Declare arrays and records with const and var, and walk them with for … of, each { |h| … }, or each do |h| … done.",
+    text: "Declare arrays and records with const and var, write lucash expressions, and walk them with for … of, each, or a block on a call.",
     href: "/docs/data-and-blocks/",
+  },
+  {
+    title: "Control flow",
+    text: "Write if (expression) and while (expression). The value must be a boolean. Bash if … then … fi still works.",
+    href: "/docs/control-flow/",
   },
   {
     title: "Modules",
@@ -225,7 +235,7 @@ const faqJson = {
     <div class="mt-12 min-w-0">
       <p class="font-mono text-sm font-semibold text-accent">Step 3</p>
       <h3 class="mt-1 text-xl font-semibold">Typed data and loops</h3>
-      <p class="mt-2 max-w-2xl text-muted">const, var, and for (… of …) declare and walk typed values. Bash lines such as if … then … fi still work inside them. The last line is a method call only because const declared web.</p>
+        <p class="mt-2 max-w-2xl text-muted">const, var, and for (… of …) declare and walk typed values. if (…) and while (…) take lucash expressions. Bash lines such as if … then … fi still work. The last line is a method call only because const declared web.</p>
       <div class="mt-4"><Code code={typedData} lang="bash" themes={themes} /></div>
     </div>
     <div class="mt-12 min-w-0">
