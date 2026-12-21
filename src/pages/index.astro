@@ -4,6 +4,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import CommitStamp from "../components/CommitStamp.astro";
 import CompatMeter from "../components/CompatMeter.astro";
 import HomebrewStamp from "../components/HomebrewStamp.astro";
+import PackageExample from "../components/PackageExample.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
 import ShellEmbed from "../components/ShellEmbed.astro";
 import VersionNote from "../components/VersionNote.astro";
@@ -89,20 +90,6 @@ const fromSource = `rustup update stable
 ${INSTALL_COMMAND}
 ln -sf lucash ~/.cargo/bin/lv
 ln -sf lucash ~/.cargo/bin/lvx`;
-
-const packageScript = `#!/usr/bin/env lucash
-# deploy-all.lsh
-import { retry } from "gh:acme/retry@^1"
-
-retry 3 ./deploy.sh web1`;
-
-const packageCommands = `$ lv add gh:acme/retry@^1
-added retry = "gh:acme/retry@^1" (1.4.0)
-$ lv sync
-synced 1 package
-$ lucash --offline deploy-all.lsh
-$ lvx gh:acme/deploy@^2 web1
-deploying web1`;
 
 const features = [
   {
@@ -283,11 +270,8 @@ const faqJson = {
     <h2 class="text-3xl font-bold tracking-tight">Use packages</h2>
     <p class="mt-3 max-w-2xl text-muted">A package is a git repository with version tags. An import names it with gh: or git: and a version range. The first run fetches it into the cache, and later runs need no network. In a project, lucash.lock records the version and the hash of each package.</p>
     <VersionNote since={PACKAGES_SINCE} what="packages" />
-    <div class="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
-      <div class="min-w-0"><Code code={packageScript} lang="bash" themes={themes} /></div>
-      <div class="min-w-0"><Code code={packageCommands} lang="console" themes={themes} /></div>
-    </div>
-    <p class="mt-4 text-sm text-muted">Read <a href="/docs/packages/" class="text-accent hover:underline">Packages</a> for lv, lvx, the module proxy, and the checksum log.</p>
+    <PackageExample themes={themes} />
+    <p class="mt-2 text-sm text-muted">Read <a href="/docs/packages/" class="text-accent hover:underline">Packages</a> for lv, lvx, the module proxy, and the checksum log.</p>
   </section>
 
   <section class="border-y border-line bg-card">

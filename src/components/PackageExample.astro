@@ -1,0 +1,44 @@
+---
+import { Code } from "astro:components";
+import type { ComponentProps } from "astro/types";
+import { buildPackageVersion, fixtureUrl, packageCommands, packageScript } from "../lib/package-example";
+
+interface Props {
+  themes: ComponentProps<typeof Code>["themes"];
+}
+
+const { themes } = Astro.props;
+const version = await buildPackageVersion();
+---
+
+<div class="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+  <div class="min-w-0"><Code code={packageScript} lang="bash" themes={themes} /></div>
+  <div data-package-example data-version={version ?? ""} class="min-w-0">
+    <Code code={packageCommands(version)} lang="console" themes={themes} />
+  </div>
+</div>
+<p class="mt-4 text-sm text-muted">
+  <a href="https://github.com/lucash-org/lanoda" class="text-accent hover:underline">lanoda</a> is a Lean 4 proof checker that is written in lucash. The script checks <a data-package-fixture href={fixtureUrl(version)} class="text-accent hover:underline">a real Lean 4 export</a> of the proof in its comment. Save that file as quotientSound.ndjson.
+</p>
+
+<script>
+  import { fixtureUrl, refreshVersion, tagVersion } from "../lib/package-example";
+
+  function refresh(root: HTMLElement, old: string, version: string): void {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      node.nodeValue = refreshVersion(node.nodeValue ?? "", old, version);
+    }
+    root.dataset.version = version;
+  }
+
+  const version = await tagVersion();
+  for (const root of document.querySelectorAll<HTMLElement>("[data-package-example]")) {
+    const old = root.dataset.version;
+    if (version === undefined || !old || old === version) continue;
+    refresh(root, old, version);
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-package-fixture]")) {
+      link.href = fixtureUrl(version);
+    }
+  }
+</script>
