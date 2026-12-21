@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  gateOutput,
-  gateScript,
-  hallucinationOutput,
-  hallucinationScript,
-  injectOutput,
-  injectScript,
-} from "./agent-example";
+import { hallucinationOutput, hallucinationScript } from "./agent-example";
 
 const examples = [
   { name: "rollout.lsh", script: hallucinationScript, output: hallucinationOutput },
-  { name: "cleanup.lsh", script: gateScript, output: gateOutput },
-  { name: "push.lsh", script: injectScript, output: injectOutput },
 ];
 
 function errors(output: string): { line: number; column: number; message: string }[] {

@@ -18,7 +18,7 @@ const version = await buildPackageVersion();
   </div>
 </div>
 <p class="mt-4 text-sm text-muted">
-  <a href="https://github.com/lucash-org/lanoda" class="text-accent hover:underline">lanoda</a> is a Lean 4 proof checker that is written in lucash. The script uses curl to get a copy of <a data-package-fixture href={fixtureUrl(version)} class="text-accent hover:underline">a real Lean 4 export</a> from the lanoda repository. It is the export of the proof in the script comment.
+  <a href="https://github.com/lucash-org/lanoda" class="text-accent hover:underline">lanoda</a> is a Lean 4 proof checker written in lucash. The script downloads <a data-package-fixture href={fixtureUrl(version)} class="text-accent hover:underline">a real Lean 4 proof</a> and checks it.
 </p>
 
 <script>

@@ -18,6 +18,7 @@ import {
 } from "../lib/site";
 
 const DOCS = [
+  ["agents", "Guardrails for agents", "what lucash catches in the bash that an agent writes, before the run, with proofs, and during the run, and what it does not catch."],
   ["getting-started", "Getting started", "install lucash, lsc, lv, and lvx with Homebrew, the install script, a release archive, or cargo; add types to a bash deploy script; check it with lsc; and the vim package."],
   ["typed-functions", "Typed functions", "typed signatures, optional parameters, functions without parameters, rest parameters, return values, and their checks."],
   ["typed-variables", "Typed variables", "types on local, declare, typeset, and readonly, and the check of each later assignment."],

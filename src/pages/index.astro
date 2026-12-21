@@ -1,40 +1,29 @@
 ---
 import { Code } from "astro:components";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import CommitStamp from "../components/CommitStamp.astro";
 import CompatMeter from "../components/CompatMeter.astro";
 import HomebrewStamp from "../components/HomebrewStamp.astro";
 import PackageExample from "../components/PackageExample.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
 import ShellEmbed from "../components/ShellEmbed.astro";
-import { gateOutput, gateScript, hallucinationOutput, hallucinationScript, injectOutput, injectScript } from "../lib/agent-example";
 import VersionNote from "../components/VersionNote.astro";
 import { buildCompat } from "../lib/build-compat";
-import { buildRelease } from "../lib/build-release";
 import { CASES_PATH, compatPercent, compatText, openAreas } from "../lib/compat";
-import { nativeArchives, platformName, wasiArchive } from "../lib/release";
+import { hallucinationOutput, hallucinationScript } from "../lib/agent-example";
+import { verifyClause, verifyFailure, verifyScript } from "../lib/verify-example";
 import {
   CONTRACTS_SINCE,
-  DESCRIPTION,
   HOMEBREW_COMMAND,
-  HOMEBREW_HEAD_COMMAND,
-  INSTALL_COMMAND,
   INSTALL_SCRIPT_COMMAND,
   NEW_ISSUE_URL,
   PACKAGES_SINCE,
-  PLAYGROUND_URL,
+  RELEASES_URL,
   REPOSITORY_URL,
-  SPEC_URL,
   VERIFY_SINCE,
 } from "../lib/site";
-import { verifyClause, verifyFailure, verifyProof, verifyScript } from "../lib/verify-example";
 
-const release = await buildRelease();
-const systemArchives = release ? nativeArchives(release.archives) : [];
-const wasi = release ? wasiArchive(release.archives) : undefined;
 const compat = await buildCompat();
 const areas = compat ? openAreas(compat, 8) : [];
-const casesUrl = `${REPOSITORY_URL}/tree/${compat?.ref ?? "main"}/${CASES_PATH}`;
 
 const themes = { light: "github-light", dark: "github-dark" } as const;
 
@@ -55,23 +44,6 @@ check web1 http`;
 const lscError = `$ lsc check-hosts.lsh
 check-hosts.lsh:7:12: error: argument 2 of \`check\` must be a number, but "http" is not a number`;
 
-const typedData = `#!/usr/bin/env lucash
-const hosts: string[] = ["web1", "web2", "db1"]
-var ports: Record<string, number> = { web1: 8080, web2: 8081, db1: 5432 }
-
-function check(host: string, port: number = 80): boolean {
-  curl -sf "http://$host:$port/health" > /dev/null
-}
-
-for (const host of hosts) {
-  if ! check "$host" "\${ports[$host]}"; then
-    echo "$host is down" >&2
-  fi
-}
-
-const web = hosts.filter(h => h.startsWith("web"))
-web.each { |h| ./deploy.sh "$h" }`;
-
 const contract = `#!/usr/bin/env lucash
 # scale-web.lsh
 function scale(service: string, replicas: number): boolean
@@ -89,184 +61,37 @@ const contractError = `$ lucash scale-web.lsh
 scaled web to 3
 scale-web.lsh:12: error: call of \`scale\` breaks \`requires replicas >= 1 && replicas <= 20\` (line 5)`;
 
-const fromSource = `rustup update stable
-${INSTALL_COMMAND}
-ln -sf lucash ~/.cargo/bin/lv
-ln -sf lucash ~/.cargo/bin/lvx`;
-
-const features = [
+const checks = [
   {
-    title: "Proofs with lsc --verify",
-    text: "Prove the requires and ensures clauses of a strong file with the Z3 solver before the run. A counterexample gives the values that break a clause.",
-    href: "/docs/contracts/#prove-contracts-with-lsc---verify",
-    key: true,
+    title: "Before it runs",
+    text: "lsc catches wrong types and broken contracts. In a strong file, it also refuses eval and unquoted variables.",
   },
   {
-    title: "Typed functions",
-    text: "Name the parameters of a bash function and give them types. A return type types the output. lsc checks each call, and the runtime checks the data.",
-    href: "/docs/typed-functions/",
+    title: "With proofs",
+    text: "lsc --verify asks Z3 to prove your contracts, or to show the input that breaks them.",
   },
   {
-    title: "Typed variables",
-    text: "Put a type on local, declare, or readonly. The runtime checks each later assignment, also from read and mapfile.",
-    href: "/docs/typed-variables/",
+    title: "While it runs",
+    text: "Each call checks its types and contracts, also with values from outside.",
   },
-  {
-    title: "Contracts",
-    text: "Add requires and ensures clauses to a typed function. The runtime checks them at each call, and lsc checks literal calls before the run, also through imports.",
-    href: "/docs/contracts/",
-  },
-  {
-    title: "Types",
-    text: "Name a type with type, use a union or an object type, and let lsc narrow a type in an if branch.",
-    href: "/docs/types/",
-  },
-  {
-    title: "Typed data and blocks",
-    text: "Declare arrays and records with const and var, write lucash expressions, and walk them with for … of, each, or a block on a call.",
-    href: "/docs/data-and-blocks/",
-  },
-  {
-    title: "Control flow",
-    text: "Write if (expression) and while (expression). The value must be a boolean. Bash if … then … fi still works.",
-    href: "/docs/control-flow/",
-  },
-  {
-    title: "Modules",
-    text: "Split a script with export and import. Each module keeps its own names, so two libraries can both have a log function.",
-    href: "/docs/modules/",
-  },
-  {
-    title: "Packages",
-    text: "Import a git repository with gh: or git: and a version range. lv locks the versions, and a checksum log checks each version.",
-    href: "/docs/packages/",
-  },
-  {
-    title: "Strict and strong files",
-    text: "Add # typed: strict or # typed: strong, and lucash runs no line of a file with a type error.",
-    href: "/docs/levels/",
-  },
-  {
-    title: "lsc, the type checker",
-    text: "Find type errors before a script runs, in your editor or in CI, the same way tsc does for TypeScript.",
-    href: "/docs/lsc/",
-  },
-];
-
-const verifyChecks = [
-  {
-    title: "lsc",
-    text: "Checks the names and the form of each clause. It finds a call with literal arguments that breaks a requires clause, also through imports. It needs no Z3.",
-  },
-  {
-    title: "lsc --verify",
-    text: "Proves the clauses of a strong file for all values on each supported path. A counterexample gives the values that break a clause, and lsc exits with status 1.",
-  },
-  {
-    title: "lucash",
-    text: "The runtime checks each clause at each call, also a proven clause. It sees what a proof cannot see, such as command output and exit statuses.",
-  },
-];
-
-const agentReasons = [
-  {
-    title: "Agents already write bash",
-    text: "An agent does not need to learn a new shell language. Lucash reads bash, and its types and contracts use the TypeScript forms that agents also know.",
-  },
-  {
-    title: "No line runs until the checks pass",
-    text: "Mark a file # typed: strong, and lucash runs the lsc checks on the whole file first. eval, source, a word that can split, a command name from a variable, or a call that breaks a contract stops the file. Only a # lsc-expect-error comment allows an error, so look for it in the code of an agent.",
-  },
-  {
-    title: "Contracts on dangerous values",
-    text: "Put requires clauses on a path, a replica count, or a cleanup age. The runtime checks each call, also with a value from outside, and stops the script before the command runs.",
-  },
-  {
-    title: "Proofs, not guesses",
-    text: "For each clause that Z3 can model, lsc --verify proves that no input breaks it, or it gives an input that does. Other clauses get a note and stay runtime checks. The checks use rules and Z3, not a language model.",
-  },
-];
-
-const guardrails = [
-  {
-    when: "Before the first line, with",
-    command: "lsc",
-    what: "A literal value of the wrong type for a typed parameter or variable, such as \"30s\" for a number. A call with literal arguments that breaks a contract. In a strong file: eval, source, a word that can split, and a command name from a variable. A # lsc-expect-error comment allows the errors on its next line, but the runtime still checks each contract.",
-  },
-  {
-    when: "Before the first line, with",
-    command: "lsc --verify",
-    what: "A contract that some input can break, in the part of lucash that Z3 models. The counterexample gives that input. A clause outside that part, a timeout, or a missing Z3 gives a note, and the clause stays a runtime check.",
-  },
-  {
-    when: "During the run, at that line",
-    what: "A value from outside of the wrong type, or a value that breaks a contract. A method that does not exist, and an import that the module does not export.",
-  },
-  {
-    when: "Not caught yet",
-    what: "A misspelled variable name, which bash reads as empty. An extra argument. A flag that an external command does not have. A command that does not exist fails at its line, unless a needs line names it.",
-  },
-];
-
-const safetyScope = [
-  {
-    title: "Proven",
-    text: "lsc --verify proves the contracts in the part of lucash that Z3 models: booleans, numbers, some string methods, local values, and if branches. For a clause that it cannot prove, it gives a counterexample or a note.",
-  },
-  {
-    title: "Checked",
-    text: "Each strong file before its first line runs. Each declared type and each contract at each call during the run. Each locked package against its hash in lucash.lock. Each new public gh: version against the checksum log, unless LUCASH_SUMDB is off.",
-  },
-  {
-    title: "Not proven",
-    text: "What a command does. rm -rf \"$dir\" is valid lucash: a contract can limit dir, but not rm. Run an agent in a sandbox too, such as a container, or a WASI runtime, where lucash cannot start other programs.",
-  },
-];
-
-const projects = [
-  { name: "Amber", url: "https://github.com/amber-lang/Amber", what: "A typed language that compiles to bash", difference: "A new language. Plain bash is not valid Amber." },
-  { name: "Lash", url: "https://github.com/crainsaw/lash", what: "TypeScript-like syntax that compiles to bash", difference: "A new language. Plain bash is not valid Lash." },
-  { name: "Oils (OSH and YSH)", url: "https://oilshell.org/release/latest/doc/ysh-vs-shell.html", what: "A bash-compatible shell plus a new language with typed data", difference: "The types live in a separate language mode, not in annotations on bash." },
-  { name: "RT (OSDI '26)", url: "https://www.usenix.org/conference/osdi26/presentation/li-zekai", what: "A static type checker for streams in shell programs", difference: "A checker, not a shell. Its types describe the contents of streams." },
-  { name: "Type-ish", url: "https://github.com/Mythra/typeish", what: "Runtime type checks for bash functions, written in bash", difference: "No static checks and no new syntax." },
 ];
 
 const faqs = [
   {
-    question: "How does lucash guard against AI hallucinations?",
-    answer: "lsc reads a script before it runs, the same way tsc reads TypeScript. In a strong file, a hallucinated value of the wrong type, a call that breaks a contract, eval, or a word that can split stops the file before its first line. lsc --verify proves the contracts with Z3. The runtime catches a method or an export that does not exist, and a bad value from outside, at that line. A misspelled variable name and an extra argument are not caught yet.",
+    question: "Does lucash run my bash scripts?",
+    answer: `Plain bash is valid lucash, but bash compatibility is not complete yet.${compat ? ` ${compatPercent(compat)}% of the bash test cases pass today.` : ""} lucash --posix-bash turns the lucash keywords off.`,
   },
   {
     question: "Is lucash safe to give to an agent?",
-    answer: "Lucash makes the scripts of an agent safer to run, but it does not make each command safe. A strong file runs only after it passes the lsc checks, contracts limit the values that reach a command, and lsc --verify proves the contracts that Z3 can model. rm -rf \"$dir\" is still valid lucash. Also run the agent in a sandbox, such as a container, so that a command that the checks allow cannot touch your files.",
+    answer: "It makes agent scripts safer, but it cannot make every command safe. Lucash checks the script, not what each command does. Run agents in a sandbox too.",
   },
   {
-    question: "Does lucash run my bash script?",
-    answer: `Lucash syntax starts only after a lucash keyword, such as const or var, so lucash reads most bash scripts as bash. A bash command with the name of a keyword, such as a function named const, reads as lucash, and lucash --posix-bash turns the keywords off. Bash compatibility is not complete yet. Lucash runs a bash test suite in real bash and in lucash and compares the results. ${compat ? `${compatText(compat)} ` : ""}The Bash compatibility section of this page lists the areas that do not pass yet.`,
-  },
-  {
-    question: "Does lucash compile to bash?",
-    answer: "No. Lucash is a shell. You run it as your shell and as your script interpreter, so you never debug generated bash code.",
-  },
-  {
-    question: "What is lsc?",
-    answer: "lsc is the lucash type checker. It reads your scripts, prints each type error with its file, line, and column, and runs no line of them.",
-  },
-  {
-    question: "What does lsc --verify prove?",
-    answer: "It proves the requires and ensures clauses of a strong file with the Z3 solver. For each function, it assumes the requires clauses and looks for values that make an ensures clause false. At each call, it looks for values that break the requires clauses of the function. The proofs cover a part of lucash: booleans, numbers as exact reals, some string methods, local variables, and if branches. A clause outside that part stays a runtime check. The runtime checks each clause at each call, also after a proof.",
-  },
-  {
-    question: "What do strict and strong mean?",
-    answer: "They are levels. A # typed: strict line asks for a type on each function, each new name, and each environment variable. A # typed: strong line also refuses unquoted strings, eval, and other code that lsc cannot check. At both levels, lucash runs no line of a file with a type error.",
-  },
-  {
-    question: "Does lucash have a package manager?",
-    answer: "Yes. lv manages lucash libraries: packages are git repositories with version tags, and lucash.lock records the version and the hash of each one. A module proxy keeps each published version, and a checksum log makes sure that each user gets the same files. Tools stay with Homebrew, apt, or mise.",
+    question: "How is lucash different from Amber or Oils?",
+    answer: "Amber and Lash compile a new language to bash. Oils pairs a bash-like shell with a new language, YSH. Lucash is a real shell, and plain bash is valid lucash.",
   },
   {
     question: "Can I use lucash in production?",
-    answer: "Not yet. Lucash is early. Use it to try checked bash, for you and for your agents, and report problems on GitHub.",
+    answer: "Not yet. Lucash is early. Try it, and report problems on GitHub.",
   },
 ];
 
@@ -289,30 +114,26 @@ const faqJson = {
       <div class="min-w-0">
         <a href="#verify" class="mb-6 inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full border border-accent bg-card px-4 py-1.5 text-sm hover:bg-bg">
           <code class="font-mono font-semibold text-accent">lsc --verify</code>
-          <span>Prove your contracts with Z3 before the run →</span>
+          <span>Prove your contracts with Z3 →</span>
         </a>
         <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
           Lucash: Provably Safe Bash <span class="text-accent">for Agents</span>
         </h1>
         <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">Agents already write bash. Lucash makes sure it's safe and correct before it runs.</p>
-        <p class="mt-5 max-w-xl text-lg text-muted">{DESCRIPTION}</p>
+        <p class="mt-4 max-w-xl text-lg text-muted">TypeScript stops AI hallucinations before code runs. Lucash does the same for bash.</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
-          <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">View on GitHub</a>
+          <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">GitHub</a>
         </div>
-        <p class="mt-6 text-sm text-muted">Status: early. <ReleaseStamp />.</p>
+        <p class="mt-6 text-sm text-muted">Early, and moving fast. <ReleaseStamp />.</p>
         {
-          compat ? (
+          compat && (
             <a href="#compatibility" class="mt-4 block max-w-md rounded-lg border border-line bg-card px-4 py-3 hover:border-accent">
               <p class="text-sm">
-                <span class="font-semibold">Bash compatibility: {compatPercent(compat)}% today.</span> <span class="text-muted">The goal is {compat.goal}% of the bash test cases.</span>
+                <span class="font-semibold">Bash compatibility: {compatPercent(compat)}%.</span> <span class="text-muted">The goal is {compat.goal}%.</span>
               </p>
               <CompatMeter score={compat} />
             </a>
-          ) : (
-            <p class="mt-2 text-sm text-muted">
-              Bash compatibility is not complete yet: read <a href="#compatibility" class="text-accent hover:underline">how it is measured</a>.
-            </p>
           )
         }
       </div>
@@ -323,347 +144,135 @@ const faqJson = {
     </div>
   </section>
 
-  <section id="agents" class="border-b border-line bg-card">
-    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <p class="font-mono text-sm font-semibold text-accent">Why lucash</p>
-      <h2 class="mt-1 text-3xl font-bold tracking-tight">TypeScript guards the code that agents write. Lucash guards the bash that they run.</h2>
-      <p class="mt-3 max-w-3xl text-muted">AI agents recommend TypeScript for real projects, because tsc stops a hallucinated type or argument before the code runs. Bash has no such guardrail, but bash is where an agent deletes files, deploys code, and handles secrets. An agent runs its script in the same step that writes it, so a hallucination there does its damage before a person reads the script. Lucash checks the script itself: before the first line, at each call, and with proofs.</p>
-      <h3 class="mt-10 text-xl font-semibold">Hallucinations stop before the first line</h3>
-      <p class="mt-2 max-w-3xl text-muted">This agent forgot the quotes on <code class="font-mono">$service</code>, wrote a duration where the code needs a number, made up a <code class="font-mono">--replicas</code> flag, and asked for 50 replicas. lsc finds each mistake, and no line runs.</p>
-      <div class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div class="min-w-0"><Code code={hallucinationScript} lang="bash" themes={themes} /></div>
-        <div class="min-w-0"><Code code={hallucinationOutput} lang="console" themes={themes} wrap /></div>
-      </div>
-      <h3 class="mt-12 text-xl font-semibold">What the guardrails catch today</h3>
-      <div class="mt-4 overflow-x-auto rounded-lg border border-line">
-        <table class="w-full min-w-[36rem] text-left text-sm">
-          <tbody>
-            {
-              guardrails.map((guardrail) => (
-                <tr class="border-t border-line first:border-t-0">
-                  <th class="w-72 bg-bg px-4 py-3 align-top font-semibold">
-                    {guardrail.when} {guardrail.command && <code class="font-mono whitespace-nowrap">{guardrail.command}</code>}
-                  </th>
-                  <td class="bg-bg px-4 py-3 text-muted">{guardrail.what}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-      <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {
-          agentReasons.map((reason) => (
-            <div class="rounded-lg border border-line bg-bg p-6">
-              <h3 class="font-semibold">{reason.title}</h3>
-              <p class="mt-2 text-sm text-muted">{reason.text}</p>
-            </div>
-          ))
-        }
-      </div>
-      <div class="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <div class="min-w-0">
-          <h3 class="text-xl font-semibold">A destructive call stops the whole file</h3>
-          <p class="mt-2 text-muted">The agent asks for a cleanup of <code class="font-mono">/</code>. Lucash refuses the file, so the good call on line 11 does not run either.</p>
-          <div class="mt-4 space-y-3">
-            <Code code={gateScript} lang="bash" themes={themes} />
-            <Code code={gateOutput} lang="console" themes={themes} wrap />
-          </div>
-        </div>
-        <div class="min-w-0">
-          <h3 class="text-xl font-semibold">An injected value cannot become code</h3>
-          <p class="mt-2 text-muted">A value such as <code class="font-mono">--force main</code> cannot reach <code class="font-mono">eval</code>, cannot become a command name, and cannot split into extra arguments.</p>
-          <div class="mt-4 space-y-3">
-            <Code code={injectScript} lang="bash" themes={themes} />
-            <Code code={injectOutput} lang="console" themes={themes} wrap />
-          </div>
-        </div>
-      </div>
-      <p class="mt-6 max-w-3xl text-sm text-muted">Each error gives the file, the line, and the column. The agent reads the errors, fixes the script, and runs it again. When a value comes in during the run, such as a path in <code class="font-mono">$TARGET</code>, the runtime checks the contract at the call and stops the script before <code class="font-mono">find</code> runs.</p>
-      <h3 class="mt-12 text-xl font-semibold">What “provably safe” means</h3>
-      <div class="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {
-          safetyScope.map((scope) => (
-            <div class="rounded-lg border border-line bg-bg p-6">
-              <h4 class="font-semibold">{scope.title}</h4>
-              <p class="mt-2 text-sm text-muted">{scope.text}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
   <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-    <h2 class="text-3xl font-bold tracking-tight">Add types one step at a time</h2>
-    <p class="mt-3 max-w-2xl text-muted">The same way TypeScript adds types to JavaScript, lucash adds types to bash. Start from the bash that you or your agent writes, and add types and contracts where safety matters. Each step is optional, and each step still runs.</p>
-    <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-      <div class="min-w-0">
-        <p class="font-mono text-sm font-semibold text-accent">Step 1</p>
-        <h3 class="mt-1 text-xl font-semibold">Plain bash</h3>
-        <p class="mt-2 text-muted">Lucash runs it unchanged.</p>
-        <div class="mt-4"><Code code={plainBash} lang="bash" themes={themes} /></div>
-      </div>
-      <div class="min-w-0">
-        <p class="font-mono text-sm font-semibold text-accent">Step 2</p>
-        <h3 class="mt-1 text-xl font-semibold">Types on the function</h3>
-        <p class="mt-2 text-muted">The callers do not change. lsc finds the bad call before the script runs.</p>
-        <div class="mt-4 space-y-3">
-          <Code code={typedFunction} lang="bash" themes={themes} />
-          <Code code={lscError} lang="console" themes={themes} />
-        </div>
-      </div>
+    <h2 class="text-3xl font-bold tracking-tight">Catch it before it runs</h2>
+    <p class="mt-3 max-w-2xl text-muted">An agent wrote this script. It has four mistakes. Lucash finds all four, and nothing runs.</p>
+    <div class="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div class="min-w-0"><Code code={hallucinationScript} lang="bash" themes={themes} /></div>
+      <div class="min-w-0"><Code code={hallucinationOutput} lang="console" themes={themes} wrap /></div>
     </div>
-    <div class="mt-12 min-w-0">
-      <p class="font-mono text-sm font-semibold text-accent">Step 3</p>
-      <h3 class="mt-1 text-xl font-semibold">Typed data and loops</h3>
-        <p class="mt-2 max-w-2xl text-muted">const, var, and for (… of …) declare and walk typed values. if (…) and while (…) take lucash expressions. Bash lines such as if … then … fi still work. The last line is a method call only because const declared web.</p>
-      <div class="mt-4"><Code code={typedData} lang="bash" themes={themes} /></div>
+    <div class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
+      {
+        checks.map((check) => (
+          <div>
+            <h3 class="font-semibold">{check.title}</h3>
+            <p class="mt-1 text-muted">{check.text}</p>
+          </div>
+        ))
+      }
     </div>
-    <div class="mt-12 min-w-0">
-      <p class="font-mono text-sm font-semibold text-accent">Step 4</p>
-      <h3 class="mt-1 text-xl font-semibold">Contracts</h3>
-      <p class="mt-2 max-w-2xl text-muted">A requires clause says what each call must meet, and an ensures clause says what the function must do. The runtime checks each clause at each call. lsc finds the same broken call before the run, because its arguments are literal text.</p>
-      <VersionNote since={CONTRACTS_SINCE} what="contracts" />
-      <div class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div class="min-w-0"><Code code={contract} lang="bash" themes={themes} /></div>
-        <div class="min-w-0"><Code code={contractError} lang="console" themes={themes} /></div>
-      </div>
-      <p class="mt-3 max-w-2xl text-sm text-muted">lsc checks only literal arguments. <a href="#verify" class="text-accent hover:underline">lsc --verify</a> proves the clauses for all values.</p>
-    </div>
-  </section>
-
-  <section id="verify" class="border-y border-line bg-card">
-    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <p class="font-mono text-sm font-semibold text-accent">lsc --verify</p>
-      <h2 class="mt-1 text-3xl font-bold tracking-tight">Prove contracts before the run</h2>
-      <p class="mt-3 max-w-2xl text-muted">A test checks only the values that you write in it. <code class="font-mono">lsc --verify</code> gives the contracts of a strong file to the Z3 solver, which checks all values. For each function, it assumes the requires clauses and looks for values that make an ensures clause false. At each call, it looks for values that break the requires clauses of the function, also through imports.</p>
-      <VersionNote since={VERIFY_SINCE} what="lsc --verify" />
-      <div class="mt-8 grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div class="min-w-0"><Code code={verifyScript} lang="bash" themes={themes} /></div>
-        <div class="min-w-0 space-y-3">
-          <Code code={verifyFailure} lang="console" themes={themes} wrap />
-          <p class="text-sm text-muted">When current is 20, scale_up gives 21 to scale. Change the clause of scale_up to <code class="font-mono">{verifyClause}</code>. A proof uses exact real numbers, so <code class="font-mono">current &lt; 20</code> is not sufficient: it lets 19.5 in.</p>
-          <Code code={verifyProof} lang="console" themes={themes} wrap />
-        </div>
-      </div>
-      <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-        {
-          verifyChecks.map((check) => (
-            <div class="rounded-lg border border-line bg-bg p-6">
-              <h3 class="font-mono font-semibold">{check.title}</h3>
-              <p class="mt-2 text-sm text-muted">{check.text}</p>
-            </div>
-          ))
-        }
-      </div>
-      <p class="mt-6 max-w-3xl text-sm text-muted">
-        <code class="font-mono">lsc --verify</code> needs <code class="font-mono">z3</code> on your PATH. Without Z3, it prints one note and exits with status 0, and the type checks and the runs of lucash need no Z3. A file that is not strong gets a note too: add <code class="font-mono"># typed: strong</code>, or use <code class="font-mono">--level strong</code>. The proofs cover booleans, numbers, some string methods, local const and var, and if branches. A clause outside that part stays a runtime check. Read <a href="/docs/contracts/#prove-contracts-with-lsc---verify" class="text-accent hover:underline">Contracts</a> for the limits.
-      </p>
-    </div>
-  </section>
-
-  <section class="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-    <h2 class="text-3xl font-bold tracking-tight">Use packages</h2>
-    <p class="mt-3 max-w-2xl text-muted">A package is a git repository with version tags. An import names it with gh: or git: and a version range. The first run fetches it into the cache, and later runs need no network. In a project, lucash.lock records the version and the hash of each package.</p>
-    <VersionNote since={PACKAGES_SINCE} what="packages" />
-    <PackageExample themes={themes} />
-    <p class="mt-2 text-sm text-muted">Read <a href="/docs/packages/" class="text-accent hover:underline">Packages</a> for lv, lvx, the module proxy, and the checksum log.</p>
+    <p class="mt-8 max-w-2xl text-sm text-muted">
+      Lucash checks the script, not what each command does. <code class="font-mono">rm -rf "$dir"</code> is still valid, so run agents in a sandbox too. <a href="/docs/agents/" class="text-accent hover:underline">What lucash catches, and what it misses</a>.
+    </p>
   </section>
 
   <section class="border-y border-line bg-card">
     <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <h2 class="text-3xl font-bold tracking-tight">What lucash adds to bash</h2>
-      <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {
-          features.map((feature) => (
-            <a href={feature.href} class:list={["rounded-lg border bg-bg p-6 hover:border-accent", feature.key ? "border-accent" : "border-line"]}>
-              <h3 class:list={["font-semibold", { "text-accent": feature.key }]}>{feature.title}</h3>
-              <p class="mt-2 text-sm text-muted">{feature.text}</p>
-            </a>
-          ))
-        }
+      <h2 class="text-3xl font-bold tracking-tight">Add types one step at a time</h2>
+      <p class="mt-3 max-w-2xl text-muted">Start from plain bash. Add types and contracts where they matter.</p>
+      <div class="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-2">
+        <div class="min-w-0">
+          <h3 class="font-semibold"><span class="font-mono text-accent">1.</span> Plain bash</h3>
+          <p class="mt-1 text-muted">Lucash runs it as it is.</p>
+          <div class="mt-3"><Code code={plainBash} lang="bash" themes={themes} /></div>
+        </div>
+        <div class="min-w-0">
+          <h3 class="font-semibold"><span class="font-mono text-accent">2.</span> Add types</h3>
+          <p class="mt-1 text-muted">The callers stay the same. lsc finds the bad call.</p>
+          <div class="mt-3 space-y-3">
+            <Code code={typedFunction} lang="bash" themes={themes} />
+            <Code code={lscError} lang="console" themes={themes} wrap />
+          </div>
+        </div>
+        <div class="min-w-0">
+          <h3 class="font-semibold"><span class="font-mono text-accent">3.</span> Add a contract</h3>
+          <p class="mt-1 text-muted">A bad value stops at the call.</p>
+          <VersionNote since={CONTRACTS_SINCE} what="contracts" />
+          <div class="mt-3 space-y-3">
+            <Code code={contract} lang="bash" themes={themes} />
+            <Code code={contractError} lang="console" themes={themes} wrap />
+          </div>
+        </div>
+        <div id="verify" class="min-w-0 scroll-mt-20">
+          <h3 class="font-semibold"><span class="font-mono text-accent">4.</span> Prove it</h3>
+          <p class="mt-1 text-muted">lsc --verify finds the input that breaks a contract. Change line 10 to <code class="font-mono">{verifyClause}</code>, and it proves the call.</p>
+          <VersionNote since={VERIFY_SINCE} what="lsc --verify" />
+          <div class="mt-3 space-y-3">
+            <Code code={verifyScript} lang="bash" themes={themes} />
+            <Code code={verifyFailure} lang="console" themes={themes} wrap />
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-    <h2 class="text-3xl font-bold tracking-tight">How lucash is different</h2>
-    <p class="mt-3 max-w-2xl text-muted">Other projects add types to shell scripts. As far as we know, lucash is the first project that combines these three properties:</p>
-    <ol class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-      <li class="rounded-lg border border-line bg-card p-6">
-        <h3 class="font-semibold">A real shell, not a compiler</h3>
-        <p class="mt-2 text-sm text-muted">You run lucash as your shell and as your script interpreter. You never debug bash code that you did not write.</p>
-      </li>
-      <li class="rounded-lg border border-line bg-card p-6">
-        <h3 class="font-semibold">Plain bash is valid lucash</h3>
-        <p class="mt-2 text-sm text-muted">Lucash syntax starts only after a lucash keyword, so lucash reads most bash scripts as bash. You add types to one function at a time, and you do not rewrite the script in a new language. Bash compatibility is not complete yet: read the <a href="#compatibility" class="text-accent hover:underline">score</a>.</p>
-      </li>
-      <li class="rounded-lg border border-line bg-card p-6">
-        <h3 class="font-semibold">Checks before and during the run</h3>
-        <p class="mt-2 text-sm text-muted">lsc finds type errors before a script runs, and lsc --verify proves contracts with Z3. Most shell data comes from commands and users, so the runtime also checks each declared type where outside data comes in.</p>
-      </li>
-    </ol>
-    <div class="mt-10 overflow-x-auto rounded-lg border border-line">
-      <table class="w-full min-w-[40rem] text-left text-sm">
-        <thead class="bg-card">
-          <tr>
-            <th class="px-4 py-3 font-semibold">Project</th>
-            <th class="px-4 py-3 font-semibold">What it is</th>
-            <th class="px-4 py-3 font-semibold">The difference</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            projects.map((project) => (
-              <tr class="border-t border-line">
-                <td class="px-4 py-3"><a href={project.url} class="text-accent hover:underline">{project.name}</a></td>
-                <td class="px-4 py-3 text-muted">{project.what}</td>
-                <td class="px-4 py-3 text-muted">{project.difference}</td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section id="compatibility" class="border-t border-line">
-    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <h2 class="text-3xl font-bold tracking-tight">Bash compatibility</h2>
-      {
-        compat ? (
-          <div class="mt-3 grid grid-cols-1 gap-10 lg:grid-cols-2">
-            <div class="min-w-0">
-              <p class="max-w-xl text-muted">{compatText(compat)}</p>
-              <div class="mt-6 flex gap-10">
-                <div>
-                  <p class="text-4xl font-bold tracking-tight text-accent">{compatPercent(compat)}%</p>
-                  <p class="mt-1 text-sm text-muted">of the cases pass today</p>
-                </div>
-                <div>
-                  <p class="text-4xl font-bold tracking-tight">{compat.goal}%</p>
-                  <p class="mt-1 text-sm text-muted">the goal</p>
-                </div>
-              </div>
-              <div class="mt-4 max-w-xl"><CompatMeter score={compat} /></div>
-              <p class="mt-6 max-w-xl text-sm text-muted">
-                Each case runs a script in real bash and in lucash. The test compares the output, the error output, and the exit status. A case with a known_failure or skip marker does not count as a pass. To get the same number, run <code class="font-mono">just compat-score</code> in a clone of lucash.
-              </p>
-              <p class="mt-4 max-w-xl text-sm text-muted">
-                Read <a href={casesUrl} class="text-accent hover:underline">each case file of {compat.ref}</a>. If a script runs differently in lucash than in bash, <a href={NEW_ISSUE_URL} class="text-accent hover:underline">report it on GitHub</a>.
-              </p>
-            </div>
-            <div class="min-w-0">
-              <h3 class="font-semibold">The areas with the most cases that do not pass yet</h3>
-              <div class="mt-3 overflow-x-auto rounded-lg border border-line">
-                <table class="w-full min-w-[24rem] text-left text-sm">
-                  <thead class="bg-card">
-                    <tr>
-                      <th class="px-4 py-3 font-semibold">Area</th>
-                      <th class="px-4 py-3 text-right font-semibold">Cases</th>
-                      <th class="px-4 py-3 text-right font-semibold">Pass</th>
-                      <th class="px-4 py-3 text-right font-semibold">Do not pass</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {areas.map((area) => (
-                      <tr class="border-t border-line">
-                        <td class="px-4 py-2 font-mono">
-                          <a href={`${REPOSITORY_URL}/blob/${compat.ref}/${CASES_PATH}/${area.area}.yaml`} class="text-accent hover:underline">{area.area}</a>
-                        </td>
-                        <td class="px-4 py-2 text-right text-muted">{area.cases}</td>
-                        <td class="px-4 py-2 text-right text-muted">{area.passing}</td>
-                        <td class="px-4 py-2 text-right">{area.cases - area.passing}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <p class="mt-3 max-w-2xl text-muted">
-            Bash compatibility is not complete yet. Each case of the bash test suite runs a script in real bash and in lucash, and the test compares the results. Read <a href={casesUrl} class="text-accent hover:underline">the case files</a>, and run <code class="font-mono">just compat-score</code> in a clone of lucash to get the score.
-          </p>
-        )
-      }
-    </div>
+    <h2 class="text-3xl font-bold tracking-tight">Use packages</h2>
+    <p class="mt-3 max-w-2xl text-muted">Import a package from GitHub by its version. lv locks each one by its hash.</p>
+    <VersionNote since={PACKAGES_SINCE} what="packages" />
+    <PackageExample themes={themes} />
   </section>
 
   <section id="install" class="border-y border-line bg-card">
-    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+    <div class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
       <h2 class="text-3xl font-bold tracking-tight">Install</h2>
-      <div class="mt-6 max-w-3xl">
-        <h3 class="text-xl font-semibold">With Homebrew</h3>
-        <p class="mt-2 text-muted"><HomebrewStamp /> on macOS and Linux, from the binaries of a release. It needs no Rust. It installs four commands: lucash, the shell; lsc, the type checker; and lv and lvx, the package commands.</p>
-        <div class="mt-4"><Code code={HOMEBREW_COMMAND} lang="sh" themes={themes} /></div>
-        <VersionNote since={PACKAGES_SINCE} what="packages, typed variables, and return values" />
-      </div>
-      <div class="mt-8 max-w-3xl">
-        <h3 class="text-xl font-semibold">With the install script</h3>
-        <p class="mt-2 text-muted">
-          On macOS and Linux without Homebrew, the script finds the build for your system in the newest release. It checks the SHA-256 hash of the archive and runs each command one time. If the GitHub CLI is logged in, it also checks the build attestation of the archive. Then it installs lucash, lsc, lv, and lvx in ~/.local/bin. It stops at the first error, and it changes no file before these checks pass.
-        </p>
-        <div class="mt-4"><Code code={INSTALL_SCRIPT_COMMAND} lang="sh" themes={themes} /></div>
-        <p class="mt-3 text-sm text-muted">
-          Read <a href="/install.sh" class="text-accent hover:underline">the script</a> before you run it. <a href="/docs/getting-started/#with-the-install-script" class="text-accent hover:underline">Getting started</a> shows its options and the steps to install an archive by hand.
-        </p>
-      </div>
-      {
-        release && systemArchives.length > 0 ? (
-          <div class="mt-8 max-w-3xl">
-            <h3 class="text-xl font-semibold">The archives of {release.tag}</h3>
-            <p class="mt-2 text-muted">
-              Each archive of <a href={release.url} class="text-accent hover:underline">{release.tag}</a> has lucash and lsc, and a .sha256 file has its SHA-256 hash.
-            </p>
-            <div class="mt-4 overflow-x-auto rounded-lg border border-line">
-              <table class="w-full min-w-[32rem] text-left text-sm">
-                <thead class="bg-bg">
+      <p class="mt-4 text-muted"><HomebrewStamp /> on macOS and Linux:</p>
+      <div class="mt-3"><Code code={HOMEBREW_COMMAND} lang="sh" themes={themes} /></div>
+      <p class="mt-6 text-muted">No Homebrew? This script checks the archive before it installs anything:</p>
+      <div class="mt-3"><Code code={INSTALL_SCRIPT_COMMAND} lang="sh" themes={themes} /></div>
+      <p class="mt-4 text-sm text-muted">
+        Or use a <a href={RELEASES_URL} class="text-accent hover:underline">release archive</a>, or <a href="/docs/getting-started/#from-source" class="text-accent hover:underline">build from source</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.
+      </p>
+    </div>
+  </section>
+
+  <section id="compatibility" class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+    <h2 class="text-3xl font-bold tracking-tight">Bash compatibility</h2>
+    {
+      compat ? (
+        <>
+          <p class="mt-3 text-muted">{compatText(compat)}</p>
+          <div class="mt-4"><CompatMeter score={compat} /></div>
+          <details class="mt-6">
+            <summary class="cursor-pointer text-sm font-semibold">The areas that do not pass yet</summary>
+            <div class="mt-3 overflow-x-auto rounded-lg border border-line">
+              <table class="w-full min-w-[24rem] text-left text-sm">
+                <thead class="bg-card">
                   <tr>
-                    <th class="px-4 py-3 font-semibold">System</th>
-                    <th class="px-4 py-3 font-semibold">Archive</th>
-                    <th class="px-4 py-3 font-semibold">Checksum</th>
+                    <th class="px-4 py-2 font-semibold">Area</th>
+                    <th class="px-4 py-2 text-right font-semibold">Pass</th>
+                    <th class="px-4 py-2 text-right font-semibold">Cases</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {systemArchives.map((archive) => (
+                  {areas.map((area) => (
                     <tr class="border-t border-line">
-                      <td class="px-4 py-3">{platformName(archive.name)}</td>
-                      <td class="px-4 py-3 font-mono"><a href={archive.url} class="text-accent hover:underline">{archive.name}</a></td>
-                      <td class="px-4 py-3">{archive.checksumUrl ? <a href={archive.checksumUrl} class="text-accent hover:underline">.sha256</a> : "None"}</td>
+                      <td class="px-4 py-2 font-mono">
+                        <a href={`${REPOSITORY_URL}/blob/${compat.ref}/${CASES_PATH}/${area.area}.yaml`} class="text-accent hover:underline">{area.area}</a>
+                      </td>
+                      <td class="px-4 py-2 text-right text-muted">{area.passing}</td>
+                      <td class="px-4 py-2 text-right text-muted">{area.cases}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            {wasi && (
-              <p class="mt-3 text-sm text-muted">
-                The release also has <a href={wasi.url} class="font-mono text-accent hover:underline">{wasi.name}</a>{wasi.checksumUrl && <> (<a href={wasi.checksumUrl} class="text-accent hover:underline">.sha256</a>)</>}, with lucash.wasm and lsc.wasm for a WASI runtime, such as wasmtime. The <a href={PLAYGROUND_URL} class="text-accent hover:underline">playground</a> runs these files in your browser.
-              </p>
-            )}
-          </div>
-        ) : (
-          <p data-release-notice hidden class="mt-8 max-w-3xl text-muted">
-            A release with archives of lucash and lsc is out: <ReleaseStamp />. Download the archive for your system from its release page.
+          </details>
+          <p class="mt-4 text-sm text-muted">
+            Each case runs a script in bash and in lucash, and compares the results. Found a difference? <a href={NEW_ISSUE_URL} class="text-accent hover:underline">Report it</a>.
           </p>
-        )
-      }
-      <div class="mt-8 max-w-3xl">
-        <h3 class="text-xl font-semibold">From source</h3>
-        <p class="mt-2 text-muted">
-          A build from source has the newest commit on main: <CommitStamp />. It can have changes that no release has yet, and it needs a recent stable Rust, so update Rust first. Cargo does not make lv and lvx, so the last two commands make them.
+        </>
+      ) : (
+        <p class="mt-3 text-muted">
+          Bash compatibility is not complete yet. Each case of the bash test suite runs in bash and in lucash. <a href={NEW_ISSUE_URL} class="text-accent hover:underline">Report a difference</a>.
         </p>
-        <div class="mt-4"><Code code={fromSource} lang="sh" themes={themes} /></div>
-        <p class="mt-3 text-sm text-muted">Homebrew can also build main from source: <code class="font-mono">{HOMEBREW_HEAD_COMMAND}</code>.</p>
-        <p class="mt-4 text-sm text-muted">No Rust? Install it with <a href="https://rustup.rs" class="text-accent hover:underline">rustup</a>. Then read <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a>.</p>
-      </div>
-    </div>
+      )
+    }
   </section>
 
-  <section class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+  <section class="mx-auto max-w-3xl px-4 pb-8 sm:px-6">
     <h2 class="text-3xl font-bold tracking-tight">Questions</h2>
-    <div class="mt-8 divide-y divide-line border-y border-line">
+    <div class="mt-6 divide-y divide-line border-y border-line">
       {
         faqs.map((faq) => (
           <details class="group py-4">
@@ -675,23 +284,6 @@ const faqJson = {
           </details>
         ))
       }
-    </div>
-  </section>
-
-  <section class="mx-auto max-w-6xl px-4 sm:px-6">
-    <div class="grid grid-cols-1 gap-5 rounded-xl border border-line bg-card p-8 sm:grid-cols-3">
-      <a href="/docs/" class="group">
-        <h3 class="font-semibold group-hover:text-accent">Docs →</h3>
-        <p class="mt-1 text-sm text-muted">Learn lucash one step at a time.</p>
-      </a>
-      <a href={SPEC_URL} class="group">
-        <h3 class="font-semibold group-hover:text-accent">Language spec →</h3>
-        <p class="mt-1 text-sm text-muted">The full draft, with the open questions.</p>
-      </a>
-      <a href={REPOSITORY_URL} class="group">
-        <h3 class="font-semibold group-hover:text-accent">GitHub →</h3>
-        <p class="mt-1 text-sm text-muted">Report a problem or send a change.</p>
-      </a>
     </div>
   </section>
 </BaseLayout>

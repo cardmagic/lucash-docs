@@ -1,0 +1,75 @@
+---
+title: Guardrails for agents
+description: What lucash catches in the bash that an agent writes, when it catches it, and what it misses.
+order: 1.5
+---
+
+An agent writes a script and runs it in the same step. Lucash checks that script before the first line runs, at each call, and with proofs. It checks the script, not what each command does.
+
+## What lucash catches
+
+| When | What |
+|---|---|
+| Before the first line, with `lsc` | A literal value of the wrong type for a typed parameter or variable, such as `"30s"` for a number. A call with literal arguments that breaks a contract. In a strong file: `eval`, `source`, a word that can split, and a command name from a variable. |
+| Before the first line, with `lsc --verify` | A contract that some input can break, in the part of lucash that Z3 models. A clause outside that part, a timeout, or a missing Z3 gives a note, and the clause stays a runtime check. |
+| During the run, at that line | A value from outside of the wrong type, or one that breaks a contract. A method that does not exist, and an import that the module does not export. |
+| Not caught yet | A misspelled variable name, which bash reads as empty. An extra argument. A flag that an external command does not have. A command that does not exist fails at its line, unless a [`needs`](/docs/packages/#needs) line names it. |
+
+A `# lsc-expect-error` comment lets the errors on its next line through the check before the run. The runtime still checks each contract. Look for these comments in the code of an agent.
+
+## A bad call stops the whole file
+
+The agent asks for a cleanup of `/`. Lucash refuses the file, so the good call on line 11 does not run either:
+
+```bash lsc-errors
+#!/usr/bin/env lucash
+# typed: strong
+# cleanup.lsh
+function cleanup(dir: string, days: number): boolean
+  requires dir.startsWith("/srv/app/tmp/")
+  requires days >= 7
+{
+  find "$dir" -type f -mtime "+$days" -delete
+}
+
+cleanup /srv/app/tmp/build 30
+cleanup / 0
+```
+
+```console
+$ lucash cleanup.lsh
+cleanup.lsh:12:1: error: call of `cleanup` breaks `requires days >= 7` (line 6)
+cleanup.lsh:12:1: error: call of `cleanup` breaks `requires dir.startsWith("/srv/app/tmp/")` (line 5)
+lucash: cleanup.lsh is strong and has 2 type errors. No line ran.
+```
+
+When the path comes in during the run, for example from `$TARGET`, the runtime checks the contract at the call and stops the script before `find` runs.
+
+## An injected value cannot become code
+
+A value such as `--force main` cannot reach `eval`, become a command name, or split into extra arguments:
+
+```bash lsc-errors
+#!/usr/bin/env lucash
+# typed: strong
+# push.lsh
+const branch: string = "$BRANCH"
+const tool: string = "$TOOL"
+eval "git push origin $branch"
+"$tool" push origin "$branch"
+git push origin $branch
+```
+
+```console
+$ lucash push.lsh
+push.lsh:6:1: error: `eval` is not allowed in a strong file
+push.lsh:7:1: error: the command name `"$tool"` comes from an expansion; use a fixed name
+push.lsh:8:17: error: `$branch` can split into words; put it in double quotes
+lucash: push.lsh is strong and has 3 type errors. No line ran.
+```
+
+## What "provably safe" means
+
+- **Proven:** the contracts in the part of lucash that Z3 models: booleans, numbers, some string methods, local values, and `if` branches. The [contracts page](/docs/contracts/#prove-contracts-with-lsc---verify) gives the limits.
+- **Checked:** each strong file before its first line runs, and each type and contract at each call. Each locked package against its hash in `lucash.lock`, and each new public `gh:` version against the checksum log, unless `LUCASH_SUMDB` is `off`.
+- **Not proven:** what a command does. `rm -rf "$dir"` is valid lucash. A contract can limit `dir`, but not `rm`. Run agents in a sandbox too, such as a container.

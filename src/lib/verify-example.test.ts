@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { verifyClause, verifyFailure, verifyProof, verifyScript } from "./verify-example";
+import { verifyClause, verifyFailure, verifyScript } from "./verify-example";
 
 const lines = verifyScript.split("\n");
 
@@ -32,12 +32,6 @@ describe("the lsc --verify example", () => {
     const changed = fixed.filter((line, index) => line !== lines[index]);
     expect(fixed).toHaveLength(lines.length);
     expect(changed).toEqual([`  ${verifyClause}`]);
-  });
-
-  it("proves the same call after the change", () => {
-    expect(location(verifyProof)).toEqual(location(verifyFailure));
-    expect(verifyProof).toMatch(/^\$ lsc --verify scale\.lsh\n/);
-    expect(verifyProof).toContain("note: proven `requires replicas >= 1 && replicas <= 20` at call of `scale`");
   });
 
   it("keeps each script line short enough for a half-width panel", () => {
