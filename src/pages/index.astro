@@ -4,8 +4,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import CompatMeter from "../components/CompatMeter.astro";
 import HomebrewStamp from "../components/HomebrewStamp.astro";
 import PackageExample from "../components/PackageExample.astro";
+import PlaygroundEmbed from "../components/PlaygroundEmbed.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
-import ShellEmbed from "../components/ShellEmbed.astro";
 import VersionNote from "../components/VersionNote.astro";
 import { buildCompat } from "../lib/build-compat";
 import { CASES_PATH, compatPercent, compatText, openAreas } from "../lib/compat";
@@ -137,21 +137,17 @@ const faqJson = {
           )
         }
       </div>
-      <ShellEmbed>
-        <Code code={typedFunction} lang="bash" themes={themes} />
-        <Code code={lscError} lang="console" themes={themes} />
-      </ShellEmbed>
+      <PlaygroundEmbed>
+        <Code code={hallucinationScript} lang="bash" themes={themes} />
+        <Code code={hallucinationOutput} lang="console" themes={themes} wrap />
+      </PlaygroundEmbed>
     </div>
   </section>
 
   <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
     <h2 class="text-3xl font-bold tracking-tight">Catch it before it runs</h2>
-    <p class="mt-3 max-w-2xl text-muted">An agent wrote this script. It has four mistakes. Lucash finds all four, and nothing runs.</p>
-    <div class="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
-      <div class="min-w-0"><Code code={hallucinationScript} lang="bash" themes={themes} /></div>
-      <div class="min-w-0"><Code code={hallucinationOutput} lang="console" themes={themes} wrap /></div>
-    </div>
-    <div class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
+    <p class="mt-3 max-w-2xl text-muted">The script at the top of this page has four agent mistakes. lsc marks each one as you type, and lucash runs no line until you fix them.</p>
+    <div class="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
       {
         checks.map((check) => (
           <div>

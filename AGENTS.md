@@ -43,16 +43,13 @@ The example check compares only the exit status of `lsc`. Before you change a `c
 - A version that added a feature is a fixed fact, so you can type it. Put it in `since:` in the front matter of a docs page, or pass it to `VersionNote`. The note shows only while Homebrew installs an older version. When the Homebrew version is not known, the note stays hidden, so that the site does not send users to `--HEAD` for a feature that a release has.
 - Homebrew comes first in each install list. `--HEAD` and cargo go under "From source", because they build `main`.
 
-## The shell in the hero
+## The script in the hero
 
-The hero of the home page frames https://play.lucash.org/embed. That page of the playground has only the shell. The playground is the Worker `lucash-play`, from `static-sites/lucash-play` in the cf-services repo.
+The hero of the home page frames https://play.lucash.org/embed: the Script view of the playground with the agent example, the Problems list, and a Run button (user request, 2026-12-21: the errors that lsc finds show the value better than the shell). The playground is the Worker `lucash-play`, from `static-sites/lucash-play` in the cf-services repo.
 
-- The shell needs `SharedArrayBuffer`, so the home page and the frame must be cross-origin isolated:
-  - `public/_headers` sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on `/` only.
-  - The `iframe` has `allow="cross-origin-isolated"`.
-  - The embed page sends `Cross-Origin-Resource-Policy: same-site` and `frame-ancestors https://lucash.org`.
-- Because of `require-corp`, each image, script, style, or font of the home page must come from lucash.org, or come with CORS or a `Cross-Origin-Resource-Policy` header. A link to another site is not a problem.
-- The embed page tells its state, `ready` or `unsupported`, with `postMessage`. `src/lib/embed.ts` reads it. If the state is `unsupported`, or if no state comes 15 seconds after the frame shows, `ShellEmbed.astro` shows its slot, the static sample code, in place of the frame.
+- The embed page sends `Cross-Origin-Resource-Policy: same-site` and `frame-ancestors https://lucash.org`, so only lucash.org can frame it.
+- The Script view needs no `SharedArrayBuffer`, so the embed works without cross-origin isolation. `public/_headers` still sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on `/`, from the time of the shell embed. Because of `require-corp`, each image, script, style, or font of the home page must come from lucash.org, or come with CORS or a `Cross-Origin-Resource-Policy` header.
+- The embed page tells its state, `ready`, with `postMessage`. `src/lib/embed.ts` reads it. If no state comes 15 seconds after the frame shows, `PlaygroundEmbed.astro` shows its slot, the static agent example, in place of the frame.
 - A change to the embed messages must go to both repos.
 
 ## The install script
