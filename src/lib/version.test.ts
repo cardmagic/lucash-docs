@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOlder, showsVersionNote } from "./version";
+import { isOlder, rendersVersionNote, showsVersionNote } from "./version";
 
 describe("isOlder", () => {
   it("finds an older minor version", () => {
@@ -33,5 +33,31 @@ describe("showsVersionNote", () => {
 
   it("hides the note when the Homebrew version is not known", () => {
     expect(showsVersionNote(undefined, "0.3.0")).toBe(false);
+  });
+
+  it("hides the note when Homebrew already installs the version that added the feature", () => {
+    expect(showsVersionNote("0.6.0", "0.2.0")).toBe(false);
+    expect(showsVersionNote("0.6.0", "0.3.0")).toBe(false);
+    expect(showsVersionNote("0.6.0", "0.6.0")).toBe(false);
+  });
+
+  it("shows the note for lsc --verify while Homebrew is older than 0.6.0", () => {
+    expect(showsVersionNote("0.5.1", "0.6.0")).toBe(true);
+  });
+});
+
+describe("rendersVersionNote", () => {
+  it("leaves the note out of the HTML when Homebrew already installs the feature", () => {
+    expect(rendersVersionNote("0.6.0", "0.2.0")).toBe(false);
+    expect(rendersVersionNote("0.6.0", "0.3.0")).toBe(false);
+    expect(rendersVersionNote("0.6.0", "0.6.0")).toBe(false);
+  });
+
+  it("keeps a hidden note when the Homebrew version is not known", () => {
+    expect(rendersVersionNote(undefined, "0.6.0")).toBe(true);
+  });
+
+  it("puts the note in the HTML while Homebrew installs an older version", () => {
+    expect(rendersVersionNote("0.5.1", "0.6.0")).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Installs lucash, lsc, lv, and lvx from a GitHub release of cardmagic/lucash.
+# Installs lucash, lsc, lv, and lvx from a GitHub release of lucash-org/lucash.
 #
 #   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh
 #   curl --proto '=https' --tlsv1.2 -fsSL https://lucash.org/install.sh | sh -s -- --version 0.4.0

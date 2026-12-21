@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -75,10 +75,44 @@ interface Fixture {
   root: string;
   bin: string;
   ghBin: string;
+  hostBin: string;
   releases: string;
   log: string;
   ghLog: string;
   home: string;
+}
+
+const HOST_COMMANDS = [
+  "basename",
+  "bash",
+  "cat",
+  "chmod",
+  "cp",
+  "cut",
+  "dash",
+  "dirname",
+  "grep",
+  "gzip",
+  "head",
+  "ln",
+  "mkdir",
+  "mktemp",
+  "mv",
+  "rm",
+  "sh",
+  "sha256sum",
+  "shasum",
+  "tar",
+];
+
+function hostBin(folder: string) {
+  mkdirSync(folder);
+  for (const name of HOST_COMMANDS) {
+    const found = spawnSync("sh", ["-c", `command -v ${name}`], { encoding: "utf8" });
+    if (found.status === 0) {
+      symlinkSync(found.stdout.trim(), join(folder, name));
+    }
+  }
 }
 
 interface Run {
@@ -108,6 +142,7 @@ function fixture(): Fixture {
     root,
     bin: join(root, "stubs"),
     ghBin: join(root, "gh-stub"),
+    hostBin: join(root, "host-bin"),
     releases: join(root, "releases"),
     log: join(root, "curl.log"),
     ghLog: join(root, "gh.log"),
@@ -116,6 +151,7 @@ function fixture(): Fixture {
   for (const folder of [paths.bin, paths.ghBin, paths.releases, paths.home]) {
     mkdirSync(folder);
   }
+  hostBin(paths.hostBin);
   executable(join(paths.bin, "curl"), CURL);
   executable(join(paths.bin, "uname"), UNAME);
   executable(join(paths.ghBin, "gh"), GH);
@@ -167,7 +203,7 @@ function install(paths: Fixture, args: string[], options: InstallOptions = {}): 
   const result = spawnSync(shell, [SCRIPT, ...args], {
     encoding: "utf8",
     env: {
-      PATH: [...path, ...ghPath, paths.bin, "/usr/bin", "/bin"].join(":"),
+      PATH: [...path, ...ghPath, paths.bin, paths.hostBin].join(":"),
       HOME: paths.home,
       CURL_LOG: paths.log,
       GH_LOG: paths.ghLog,

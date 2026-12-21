@@ -1,6 +1,7 @@
 ---
 import { buildHomebrewVersion } from "../lib/build-homebrew";
-import { showsVersionNote } from "../lib/version";
+import { HOMEBREW_HEAD_COMMAND } from "../lib/site";
+import { rendersVersionNote, showsVersionNote } from "../lib/version";
 
 interface Props {
   since: string;
@@ -10,13 +11,18 @@ interface Props {
 const { since, what } = Astro.props;
 const version = await buildHomebrewVersion();
 const visible = showsVersionNote(version, since);
+const render = rendersVersionNote(version, since);
 ---
 
-<aside data-version-note data-since={since} hidden={!visible} class="mt-4 max-w-2xl rounded-lg border border-line bg-card px-4 py-3 text-sm text-muted">
-  Lucash {since} added {what}.{" "}
-  <span data-homebrew-today hidden={!version}>Homebrew installs lucash <span data-homebrew-version>{version}</span> today.{" "}</span>
-  To use {what} now, install the newest commit on main with <code class="font-mono">brew install --HEAD cardmagic/tap/lucash</code> or with <a href="/#install" class="text-accent hover:underline">cargo</a>.
-</aside>
+{
+  render && (
+    <aside data-version-note data-since={since} hidden={!visible} class="mt-4 max-w-2xl rounded-lg border border-line bg-card px-4 py-3 text-sm text-muted">
+      Lucash {since} added {what}.{" "}
+      <span data-homebrew-today hidden={!version}>Homebrew installs lucash <span data-homebrew-version>{version}</span> today.{" "}</span>
+      To use {what} now, install the newest commit on main with <code class="font-mono">{HOMEBREW_HEAD_COMMAND}</code> or with <a href="/#install" class="text-accent hover:underline">cargo</a>.
+    </aside>
+  )
+}
 
 <script>
   import { homebrewVersion } from "../lib/homebrew";

@@ -18,3 +18,7 @@ export function isOlder(version: string, than: string): boolean {
 export function showsVersionNote(homebrewVersion: string | undefined, since: string): boolean {
   return homebrewVersion !== undefined && isOlder(homebrewVersion, since);
 }
+
+export function rendersVersionNote(homebrewVersion: string | undefined, since: string): boolean {
+  return homebrewVersion === undefined || showsVersionNote(homebrewVersion, since);
+}
