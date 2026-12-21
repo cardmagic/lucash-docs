@@ -24,7 +24,9 @@ import {
   PLAYGROUND_URL,
   REPOSITORY_URL,
   SPEC_URL,
+  VERIFY_SINCE,
 } from "../lib/site";
+import { verifyClause, verifyFailure, verifyProof, verifyScript } from "../lib/verify-example";
 
 const release = await buildRelease();
 const systemArchives = release ? nativeArchives(release.archives) : [];
@@ -93,6 +95,12 @@ ln -sf lucash ~/.cargo/bin/lvx`;
 
 const features = [
   {
+    title: "Proofs with lsc --verify",
+    text: "Prove the requires and ensures clauses of a strong file with the Z3 solver before the run. A counterexample gives the values that break a clause.",
+    href: "/docs/contracts/#prove-contracts-with-lsc---verify",
+    key: true,
+  },
+  {
     title: "Typed functions",
     text: "Name the parameters of a bash function and give them types. A return type types the output. lsc checks each call, and the runtime checks the data.",
     href: "/docs/typed-functions/",
@@ -104,7 +112,7 @@ const features = [
   },
   {
     title: "Contracts",
-    text: "Add requires and ensures clauses to a typed function. The runtime checks them at each call, and lsc checks literal calls before the run.",
+    text: "Add requires and ensures clauses to a typed function. The runtime checks them at each call, and lsc checks literal calls before the run, also through imports.",
     href: "/docs/contracts/",
   },
   {
@@ -144,6 +152,21 @@ const features = [
   },
 ];
 
+const verifyChecks = [
+  {
+    title: "lsc",
+    text: "Checks the names and the form of each clause. It finds a call with literal arguments that breaks a requires clause, also through imports. It needs no Z3.",
+  },
+  {
+    title: "lsc --verify",
+    text: "Proves the clauses of a strong file for all values on each supported path. A counterexample gives the values that break a clause, and lsc exits with status 1.",
+  },
+  {
+    title: "lucash",
+    text: "The runtime checks each clause at each call, also a proven clause. It sees what a proof cannot see, such as command output and exit statuses.",
+  },
+];
+
 const projects = [
   { name: "Amber", url: "https://github.com/amber-lang/Amber", what: "A typed language that compiles to bash", difference: "A new language. Plain bash is not valid Amber." },
   { name: "Lash", url: "https://github.com/crainsaw/lash", what: "TypeScript-like syntax that compiles to bash", difference: "A new language. Plain bash is not valid Lash." },
@@ -164,6 +187,10 @@ const faqs = [
   {
     question: "What is lsc?",
     answer: "lsc is the lucash type checker. It reads your scripts, prints each type error with its file, line, and column, and runs no line of them.",
+  },
+  {
+    question: "What does lsc --verify prove?",
+    answer: "It proves the requires and ensures clauses of a strong file with the Z3 solver. For each function, it assumes the requires clauses and looks for values that make an ensures clause false. At each call, it looks for values that break the requires clauses of the function. The proofs cover a part of lucash: booleans, numbers as exact reals, some string methods, local variables, and if branches. A clause outside that part stays a runtime check. The runtime checks each clause at each call, also after a proof.",
   },
   {
     question: "What do strict and strong mean?",
@@ -196,6 +223,10 @@ const faqJson = {
   <section class="border-b border-line">
     <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-24">
       <div class="min-w-0">
+        <a href="#verify" class="mb-6 inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full border border-accent bg-card px-4 py-1.5 text-sm hover:bg-bg">
+          <code class="font-mono font-semibold text-accent">lsc --verify</code>
+          <span>Prove your contracts with Z3 before the run →</span>
+        </a>
         <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
           A regular old bash shell with <span class="text-accent">modern gradual typing.</span>
         </h1>
@@ -263,6 +294,37 @@ const faqJson = {
         <div class="min-w-0"><Code code={contract} lang="bash" themes={themes} /></div>
         <div class="min-w-0"><Code code={contractError} lang="console" themes={themes} /></div>
       </div>
+      <p class="mt-3 max-w-2xl text-sm text-muted">lsc checks only literal arguments. <a href="#verify" class="text-accent hover:underline">lsc --verify</a> proves the clauses for all values.</p>
+    </div>
+  </section>
+
+  <section id="verify" class="border-y border-line bg-card">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <p class="font-mono text-sm font-semibold text-accent">lsc --verify</p>
+      <h2 class="mt-1 text-3xl font-bold tracking-tight">Prove contracts before the run</h2>
+      <p class="mt-3 max-w-2xl text-muted">A test checks only the values that you write in it. <code class="font-mono">lsc --verify</code> gives the contracts of a strong file to the Z3 solver, which checks all values. For each function, it assumes the requires clauses and looks for values that make an ensures clause false. At each call, it looks for values that break the requires clauses of the function, also through imports.</p>
+      <VersionNote since={VERIFY_SINCE} what="lsc --verify" />
+      <div class="mt-8 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div class="min-w-0"><Code code={verifyScript} lang="bash" themes={themes} /></div>
+        <div class="min-w-0 space-y-3">
+          <Code code={verifyFailure} lang="console" themes={themes} wrap />
+          <p class="text-sm text-muted">When current is 20, scale_up gives 21 to scale. Change the clause of scale_up to <code class="font-mono">{verifyClause}</code>. A proof uses exact real numbers, so <code class="font-mono">current &lt; 20</code> is not sufficient: it lets 19.5 in.</p>
+          <Code code={verifyProof} lang="console" themes={themes} wrap />
+        </div>
+      </div>
+      <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+        {
+          verifyChecks.map((check) => (
+            <div class="rounded-lg border border-line bg-bg p-6">
+              <h3 class="font-mono font-semibold">{check.title}</h3>
+              <p class="mt-2 text-sm text-muted">{check.text}</p>
+            </div>
+          ))
+        }
+      </div>
+      <p class="mt-6 max-w-3xl text-sm text-muted">
+        <code class="font-mono">lsc --verify</code> needs <code class="font-mono">z3</code> on your PATH. Without Z3, it prints one note and exits with status 0, and the type checks and the runs of lucash need no Z3. A file that is not strong gets a note too: add <code class="font-mono"># typed: strong</code>, or use <code class="font-mono">--level strong</code>. The proofs cover booleans, numbers, some string methods, local const and var, and if branches. A clause outside that part stays a runtime check. Read <a href="/docs/contracts/#prove-contracts-with-lsc---verify" class="text-accent hover:underline">Contracts</a> for the limits.
+      </p>
     </div>
   </section>
 
@@ -280,8 +342,8 @@ const faqJson = {
       <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {
           features.map((feature) => (
-            <a href={feature.href} class="rounded-lg border border-line bg-bg p-6 hover:border-accent">
-              <h3 class="font-semibold">{feature.title}</h3>
+            <a href={feature.href} class:list={["rounded-lg border bg-bg p-6 hover:border-accent", feature.key ? "border-accent" : "border-line"]}>
+              <h3 class:list={["font-semibold", { "text-accent": feature.key }]}>{feature.title}</h3>
               <p class="mt-2 text-sm text-muted">{feature.text}</p>
             </a>
           ))
@@ -304,7 +366,7 @@ const faqJson = {
       </li>
       <li class="rounded-lg border border-line bg-card p-6">
         <h3 class="font-semibold">Checks before and during the run</h3>
-        <p class="mt-2 text-sm text-muted">lsc finds type errors before a script runs. Most shell data comes from commands and users, so the runtime also checks each declared type where outside data comes in.</p>
+        <p class="mt-2 text-sm text-muted">lsc finds type errors before a script runs, and lsc --verify proves contracts with Z3. Most shell data comes from commands and users, so the runtime also checks each declared type where outside data comes in.</p>
       </li>
     </ol>
     <div class="mt-10 overflow-x-auto rounded-lg border border-line">

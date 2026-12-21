@@ -9,6 +9,7 @@ export const RELEASES_URL = `${REPOSITORY_URL}/releases`;
 export const INSTALL_COMMAND = `cargo install --locked --git ${REPOSITORY_URL} lucash-shell lsc`;
 export const CONTRACTS_SINCE = "0.2.0";
 export const PACKAGES_SINCE = "0.3.0";
+export const VERIFY_SINCE = "0.6.0";
 export const HOMEBREW_COMMAND = "brew install cardmagic/tap/lucash";
 export const HOMEBREW_HEAD_COMMAND = "brew install --HEAD cardmagic/tap/lucash";
 export const INSTALL_SCRIPT_COMMAND = `curl --proto '=https' --tlsv1.2 -fsSL ${SITE_URL}/install.sh | sh`;

@@ -96,9 +96,17 @@ export function check(host: string, port: number): boolean
 ```
 
 - Each line is blank, a comment, `export function name(parameters): type` without a body, `export const name: type`, `export var name: type`, `export type Name = type`, or `command name(parameters): type`.
-- `lsc hosts.d.lsh` checks that each line is a declaration, that `hosts.lsh` exports each declared name, and that each declared function has the same parameter types as in the module.
+- A function declaration can have `requires` and `ensures` lines after it, the same as a function with a [contract](/docs/contracts/).
+- `lsc hosts.d.lsh` checks that each line is a declaration or a clause, that `hosts.lsh` exports each declared name, and that each declared function has the same parameter types and the same clauses as in the module.
 - A [strong file](/docs/levels/) can import a module that is not strict or strong, if the module has a declaration file without errors.
 - The runtime does not read declaration files.
+
+For example, `check` in `hosts.lsh` has the clause `requires port > 0 && port <= 65535`, but `hosts.d.lsh` has only `requires port > 0` on line 3:
+
+```console
+$ lsc hosts.d.lsh
+hosts.d.lsh:2:1: error: `check` has the clauses `requires port > 0 && port <= 65535` in hosts.lsh, but `requires port > 0` here
+```
 
 ## Declarations of commands
 

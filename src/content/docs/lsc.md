@@ -1,6 +1,6 @@
 ---
 title: lsc, the type checker
-description: Run lsc on your scripts and in CI, read its errors, and set the level for one run.
+description: Run lsc on your scripts and in CI, read its errors, set the level for one run, and prove contracts with lsc --verify.
 order: 11
 ---
 
@@ -20,7 +20,7 @@ Each error is one line: the file, the line, the column, and the message. The for
 | Status | Meaning |
 |---|---|
 | 0 | No type errors, or `--help` or `--version`. |
-| 1 | `lsc` found a type error, or it cannot read a file. |
+| 1 | `lsc` found a type error, `lsc --verify` found a counterexample, or `lsc` cannot read a file. |
 | 2 | The command line is not valid, for example an unknown level or no file. |
 
 ## Help and version
@@ -29,7 +29,7 @@ Each error is one line: the file, the line, the column, and the message. The for
 
 ```console
 $ lsc --help
-usage: lsc [--level LEVEL] FILE...
+usage: lsc [--verify] [--level LEVEL] FILE...
 ```
 
 To check a file with the name `--help`, write `./--help`.
@@ -41,6 +41,15 @@ To check a file with the name `--help`, write `./--help`.
 ```console
 $ lsc --level strict bin/*.lsh
 $ LUCASH_LEVEL=strong lsc bin/*.lsh
+```
+
+## Prove contracts
+
+`lsc --verify` also proves the [contracts](/docs/contracts/#prove-contracts-with-lsc---verify) of a strong file with the Z3 solver. It needs `z3` on your `PATH`. A counterexample gives the values that break a clause, and `lsc` exits with status 1:
+
+```console
+$ lsc --verify scale.lsh
+scale.lsh:13:3: error: cannot prove `requires replicas >= 1 && replicas <= 20` at call of `scale` (line 4) (exact reals); counterexample: current=20, next=21
 ```
 
 ## Check a declaration file
@@ -56,12 +65,14 @@ Install lucash in the CI job with Homebrew or from a [release archive](/docs/get
   run: lsc --level strict $(git ls-files '*.lsh')
 ```
 
+To prove contracts in CI, install Z3 in the job, for example with `brew install z3` or `apt-get install z3`. Then run `lsc --verify`. Without Z3, `lsc --verify` prints a note and does not stop the job.
+
 ## What lsc checks today
 
 - The literal arguments of each call to a typed function, also a function from a module or a [package](/docs/packages/).
 - The literal value of a [typed variable](/docs/typed-variables/), in its declaration and in a later plain assignment.
 - A value from `$(name args)` against the [return type](/docs/typed-functions/#return-values) of the function.
-- Contracts: each clause, and each call with literal arguments that breaks a `requires` clause. The [contracts page](/docs/contracts/) tells more.
+- Contracts: each clause, and each call with literal arguments that breaks a `requires` clause, also a call of a function from a module. With `--verify`, `lsc` proves the clauses of a strong file for all values. The [contracts page](/docs/contracts/) tells more.
 - The type of each `const` and `var` value, and a value that it cannot read.
 - Literal values against each [type](/docs/types/), the types of bash words, and an operator on values of the wrong kinds.
 - A type that an `if` branch [narrows](/docs/types/#narrow-a-type) with `typeof x == "number"` or `x != null`.
@@ -72,4 +83,4 @@ Install lucash in the CI job with Homebrew or from a [release archive](/docs/get
 
 `lsc` reads packages from the lockfile and the cache only, and it never uses the network.
 
-`lsc` cannot see a value that comes from a variable or from command output. For those values, the runtime checks each `number` parameter, each typed variable, and each contract when the script runs.
+Without `--verify`, `lsc` cannot see a value that comes from a variable. No check of `lsc` sees command output. For those values, the runtime checks each `number` parameter, each typed variable, and each contract when the script runs.

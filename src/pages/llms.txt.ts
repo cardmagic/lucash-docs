@@ -21,14 +21,14 @@ const DOCS = [
   ["getting-started", "Getting started", "install lucash, lsc, lv, and lvx with Homebrew, the install script, a release archive, or cargo; add types to a bash deploy script; check it with lsc; and the vim package."],
   ["typed-functions", "Typed functions", "typed signatures, optional parameters, functions without parameters, rest parameters, return values, and their checks."],
   ["typed-variables", "Typed variables", "types on local, declare, typeset, and readonly, and the check of each later assignment."],
-  ["contracts", "Contracts", "requires and ensures clauses, result and status, and how the runtime and lsc check them."],
+  ["contracts", "Contracts", "requires and ensures clauses, result and status, how the runtime and lsc check them, and proofs with lsc --verify and Z3."],
   ["types", "Types", "type aliases, unions, object types, unknown, conversion of text, and narrowing in lsc."],
   ["data-and-blocks", "Data, loops, and blocks", "const, var, arrays, records, expressions, JSON and ${name@J}, methods, for … of, each blocks, and blocks on calls."],
   ["control-flow", "Control flow", "if and while with lucash expressions, one-line forms, and bash conditions."],
   ["modules", "Modules", "export, import, namespaces, imports for settings, imports in ~/.lucashrc, declaration files, and command declarations."],
   ["packages", "Packages", "gh: and git: imports, version ranges, needs, lucash.lock, lv and lvx, lv search, retract, lv lucash install, offline runs, the module proxy, and the checksum log."],
   ["levels", "Strict and strong files", "levels, the strict and strong rules, lucash.toml, flags, LUCASH_LEVEL, --posix-bash, and # lsc-expect-error."],
-  ["lsc", "lsc, the type checker", "usage, help and version, exit status, CI, narrowing, and what lsc checks."],
+  ["lsc", "lsc, the type checker", "usage, help and version, exit status, lsc --verify, CI, narrowing, and what lsc checks."],
 ];
 
 export const GET: APIRoute = async () => {
@@ -65,6 +65,7 @@ ${compatLine}
 - A typed function returns its standard output, the value that $(name args) gives. The return type boolean is the exit status.
 - local, declare, typeset, and readonly can give a type to a bash variable, as in \`local count: number = 0\`. The runtime checks each later assignment, also from read, mapfile, and printf -v.
 - A typed function can have a contract: requires and ensures clauses between its signature and the { of its body. The runtime checks each clause at each call, and a broken clause stops the script with status 2.
+- lsc --verify FILE proves the contracts of a strong file with the Z3 solver (z3 on PATH) before the run. For each function, it assumes the requires clauses and looks for values that make an ensures clause false. At each call, it checks the requires clauses of the function, also through imports. A counterexample gives the values that break a clause, and lsc exits with status 1. A clause outside the proof model stays a runtime check.
 - Packages are git repositories with version tags. An import names one with gh:OWNER/REPO@RANGE or git:HOST/PATH@RANGE. lv manages the packages of a project and writes lucash.lock. needs checks a command before the first line runs. lv search finds packages on the module proxy. A package can retract a version in lucash.toml. lv lucash install VERSION installs a release as lucash-VERSION. gh: packages come through the module proxy at proxy.lucash.org, and the checksum log at sum.lucash.org checks the hash of each version.
 - lsc is the type checker. It prints errors as file:line:column: error: message, and exits with status 0 (no errors), 1 (errors), or 2 (a command line that is not valid).
 - Levels: off, basic (the default), strict, and strong. A line \`# typed: strict\` or \`# typed: strong\` sets the level of a file. At strict and strong, lucash runs no line of a file with a type error and exits with status 2.

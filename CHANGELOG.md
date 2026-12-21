@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show `lsc --verify` from lucash 0.6.0 as a key feature. A link at the top of the hero goes to a new section, "Prove contracts before the run". That section shows a counterexample at a call, the fix, and the proof. It also compares the checks of lsc, lsc --verify, and the runtime. The feature cards, the FAQ, and llms.txt name it too. The contracts page explains the proofs and their limits, and the lsc page has the new usage line and exit status.
+- Follow lucash 0.6.0 in the docs: lsc checks literal calls of imported functions, a declaration file can declare contracts, and lucash checks each `ensures` clause before `exit` or a stop by `set -e`.
 - Replace the made-up package `gh:acme/retry` on the home page with lanoda (`gh:lucash-org/lanoda`), a Lean 4 proof checker in lucash. The script gets a real Lean 4 proof that uses `Quot.sound` with curl, and checks it. lucash.org serves a copy of the export from lanoda at `/audit-quotientSound.ndjson`, so that the curl command is short. The site reads the version of lanoda from the module proxy at build time, and from GitHub in the browser.
 - Use lucash-org/lucash for release downloads, documentation links, and build attestations. Keep the exact signed attestation of v0.5.0 valid after the repository move.
 - List only the archives for macOS and Linux in the install table. Name the WebAssembly archive for WASI in its own line, because it does not install on a system.
