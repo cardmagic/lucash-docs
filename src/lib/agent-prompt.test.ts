@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AGENT_PROMPT } from "./agent-prompt";
 import { HOMEBREW_COMMAND, INSTALL_SCRIPT_COMMAND, SITE_URL } from "./site";
@@ -9,7 +9,8 @@ const FLAGS: Record<string, string[]> = {
 };
 
 function commands(name: string): string[] {
-  return [...AGENT_PROMPT.matchAll(/`([^`]+)`/g)].map((match) => match[1]).filter((code) => code.startsWith(`${name} `));
+  const prose = AGENT_PROMPT.replace(/```[\s\S]*?```/g, "");
+  return [...prose.matchAll(/`([^`]+)`/g)].map((match) => match[1]).filter((code) => code.startsWith(`${name} `));
 }
 
 describe("the agent prompt", () => {
@@ -48,13 +49,29 @@ describe("the agent prompt", () => {
   });
 
   it("shows a path guard that also refuses .. in the path", () => {
-    expect(AGENT_PROMPT).toContain('requires dir.startsWith("/srv/app/tmp/") && !dir.includes("..")');
-    expect(AGENT_PROMPT).toContain("realpath");
+    expect(AGENT_PROMPT).toContain('!dir.includes("..")');
   });
 
-  it("says that a skipped proof is no proof, and how to get one", () => {
-    expect(AGENT_PROMPT).toContain("verification skipped");
-    expect(AGENT_PROMPT).toContain("if (...)");
+  it("gives a template script, the same one that the agents page checks with lsc", () => {
+    const template = /```bash\n([\s\S]*?)```/.exec(AGENT_PROMPT)?.[1] ?? "";
+    const page = readFileSync(new URL("../content/docs/agents.md", import.meta.url), "utf8");
+    expect(template).toContain("# typed: strong");
+    expect(template).toContain("requires ");
+    expect(page).toContain(`\`\`\`bash\n${template}\`\`\``);
+  });
+
+  it("shows a whole-number check and an argument count check in the template", () => {
+    expect(AGENT_PROMPT).toContain("days % 1 == 0");
+    expect(AGENT_PROMPT).toContain("if (( $# != 2 )); then");
+  });
+
+  it("says what the return type boolean means", () => {
+    expect(AGENT_PROMPT).toContain("`: boolean` is the exit status");
+  });
+
+  it("keeps the agent fast: no docs for a normal script, and no chase of proofs", () => {
+    expect(AGENT_PROMPT).toContain("You do not need to read the lucash docs");
+    expect(AGENT_PROMPT).toContain("A \"verification skipped\" note is fine");
   });
 
   it("passes script arguments to a typed function, the form that lsc accepts", () => {

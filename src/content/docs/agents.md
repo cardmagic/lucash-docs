@@ -6,6 +6,37 @@ order: 1.5
 
 An agent writes a script and runs it in the same step. Lucash checks that script before the first line runs, at each call, and with proofs. It checks the script, not what each command does.
 
+## A template for scripts
+
+The agent prompt on the home page gives agents this template, so an agent needs no docs for a normal script. The body of the function is normal bash. The contracts stop a bad folder or age at the call, before `rm` runs, and a missing argument gives a usage line.
+
+```bash
+#!/usr/bin/env lucash
+# typed: strong
+# prune.lsh
+needs find
+
+function prune(dir: string, days: number): boolean
+  requires dir != "/" && !dir.includes("..")
+  requires days >= 1 && days % 1 == 0
+{
+  local -a files
+  mapfile -t files < <(find "$dir" -maxdepth 1 -type f -name '*.log' -mtime "+$days")
+  local count: number = 0
+  for file in "${files[@]}"; do
+    rm -- "$file"
+    count=$((count + 1))
+  done
+  echo "removed $count files"
+}
+
+if (( $# != 2 )); then
+  echo "usage: prune.lsh DIR DAYS" >&2
+  exit 64
+fi
+prune "$1" "$2"
+```
+
 ## What lucash catches
 
 | When | What |
