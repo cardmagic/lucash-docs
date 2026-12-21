@@ -26,6 +26,21 @@ describe("the agent prompt", () => {
     }
   });
 
+  it("asks where to put the rules, with the global file first and as the default", () => {
+    const global = AGENT_PROMPT.indexOf("~/.claude/CLAUDE.md");
+    const project = AGENT_PROMPT.indexOf("Only in this directory");
+    expect(AGENT_PROMPT).toContain("multiple-choice question");
+    expect(AGENT_PROMPT).toContain("~/.codex/AGENTS.md");
+    expect(global).toBeGreaterThan(-1);
+    expect(project).toBeGreaterThan(global);
+    expect(AGENT_PROMPT).toMatch(/Globally[^\n]*\(the default\)/);
+    expect(AGENT_PROMPT).toContain("If I do not choose, use a.");
+  });
+
+  it("does not assume that the rules go in the project", () => {
+    expect(AGENT_PROMPT).not.toContain("Set up lucash in this project");
+  });
+
   it("asks for strong files, contracts, and needs lines", () => {
     expect(AGENT_PROMPT).toContain("# typed: strong");
     expect(AGENT_PROMPT).toContain("requires ");

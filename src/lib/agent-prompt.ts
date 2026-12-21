@@ -1,10 +1,14 @@
 import { HOMEBREW_COMMAND, INSTALL_SCRIPT_COMMAND, SITE_URL } from "./site";
 
 /** A prompt that a person pastes into a coding agent to set up lucash in a project. */
-export const AGENT_PROMPT = `Set up lucash in this project, so that each shell script you write is checked before it runs.
+export const AGENT_PROMPT = `Set up lucash, so that each shell script you write is checked before it runs.
 
 1. If \`lucash --version\` fails, install lucash with \`${HOMEBREW_COMMAND}\`, or with \`${INSTALL_SCRIPT_COMMAND}\`.
-2. Add the rules below to the agent instructions file of this project (AGENTS.md, CLAUDE.md, or the file that you read), and follow them from now on.
+2. Ask me where to put the rules below, as a multiple-choice question:
+   a. Globally, for all my projects (the default): the global instructions file of your agent, such as ~/.claude/CLAUDE.md for Claude Code or ~/.codex/AGENTS.md for Codex.
+   b. Only in this directory: the instructions file of this project, such as AGENTS.md or CLAUDE.md.
+   If I do not choose, use a.
+3. Add the rules to the file that I chose, and follow them from now on.
 
 ## Shell scripts
 - Write each shell script that you save as a \`.lsh\` file. Start it with \`#!/usr/bin/env lucash\` and \`# typed: strong\`.
