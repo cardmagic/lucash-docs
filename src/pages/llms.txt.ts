@@ -3,7 +3,7 @@ import { buildCompat } from "../lib/build-compat";
 import { buildHomebrewVersion } from "../lib/build-homebrew";
 import { buildRelease } from "../lib/build-release";
 import { compatText } from "../lib/compat";
-import { AGENT_PROMPT } from "../lib/agent-prompt";
+import { AGENT_PROMPT, AGENT_RULES, AGENT_RULES_URL } from "../lib/agent-prompt";
 import { nativeArchives, wasiArchive } from "../lib/release";
 import { showsVersionNote } from "../lib/version";
 import {
@@ -83,6 +83,10 @@ ${install}
 A person can paste this prompt into a coding agent:
 
 ${AGENT_PROMPT}
+
+The prompt adds the rules at ${AGENT_RULES_URL}:
+
+${AGENT_RULES}
 
 ## Docs
 

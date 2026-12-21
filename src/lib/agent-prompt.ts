@@ -1,16 +1,17 @@
 import { HOMEBREW_COMMAND, INSTALL_SCRIPT_COMMAND, SITE_URL } from "./site";
 
-/** A prompt that a person pastes into a coding agent to set up lucash. */
+/** The URL of the rules that the agent prompt adds to an instructions file. */
+export const AGENT_RULES_URL = `${SITE_URL}/agent-rules.md`;
+
+/** A short prompt that a person pastes into a coding agent to set up lucash. */
 export const AGENT_PROMPT = `Set up lucash, so that each shell script you write is checked before it runs.
 
 1. If \`lucash --version\` fails, install lucash with \`${HOMEBREW_COMMAND}\`, or with \`${INSTALL_SCRIPT_COMMAND}\`.
-2. Ask me where to put the rules below, as a multiple-choice question:
-   a. Globally, for all my projects (the default): the global instructions file of your agent, such as ~/.claude/CLAUDE.md for Claude Code or ~/.codex/AGENTS.md for Codex.
-   b. Only in this directory: the instructions file of this project, such as AGENTS.md or CLAUDE.md.
-   If I do not choose, use a.
-3. Add the rules to the file that I chose, and follow them from now on.
+2. Ask me where the rules go, as a multiple-choice question: a. Globally, for all my projects (the default): your global instructions file, such as ~/.claude/CLAUDE.md or ~/.codex/AGENTS.md. b. Only in this directory: the instructions file of this project. If I do not choose, use a.
+3. Get the rules with \`curl -fsSL ${AGENT_RULES_URL}\`. Add them with no change to the file that I chose, and follow them from now on.`;
 
-## Shell scripts (lucash)
+/** The rules for shell scripts that an agent adds to its instructions file. */
+export const AGENT_RULES = `## Shell scripts (lucash)
 - Write each shell script that you save as a \`.lsh\` file, in the form of this template. A function body is normal bash: quote each expansion, and give each new name a type, such as \`local count: number = 0\` or \`local -a files\`. \`: boolean\` is the exit status of the function. You do not need to read the lucash docs for a script like this one.
 
 \`\`\`bash
