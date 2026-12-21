@@ -40,6 +40,14 @@ describe("the agent prompt", () => {
     expect(AGENT_PROMPT).not.toContain("Set up lucash in this project");
   });
 
+  it("claims checks only for the scripts that the agent saves", () => {
+    expect(AGENT_PROMPT.split("\n")[0]).toBe("Set up lucash, so that each shell script that you save is checked before it runs.");
+  });
+
+  it("replaces an old copy of the rules, so that a second run does not add a second copy", () => {
+    expect(AGENT_PROMPT).toContain("in place of an old `## Shell scripts (lucash)` section if the file has one");
+  });
+
   it("gets the rules word for word with curl, not with a fetch tool that can summarize them", () => {
     expect(AGENT_RULES_URL).toBe(`${SITE_URL}/agent-rules.md`);
     expect(AGENT_PROMPT).toContain(`\`curl -fsSL ${AGENT_RULES_URL}\``);
@@ -120,6 +128,10 @@ describe("the agent rules", () => {
 
   it("pass script arguments to a typed function, the form that lsc accepts", () => {
     expect(AGENT_RULES).toContain('"$1"');
+  });
+
+  it("check a long one-off command too, at the strong level", () => {
+    expect(AGENT_RULES).toContain("To check a long one-off command, save it in a file and run `lsc --level strong FILE`.");
   });
 
   it("tell the agent not to silence an error", () => {
