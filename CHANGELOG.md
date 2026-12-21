@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Replace the made-up package `gh:acme/retry` on the home page with lanoda (`gh:lucash-org/lanoda`), a Lean 4 proof checker in lucash. The example gets a real Lean 4 proof that uses `Quot.sound` with curl, and checks it. lucash.org serves a copy of the export from lanoda at `/audit-quotientSound.ndjson`, so that the curl command is short. The site reads the version of lanoda from the module proxy at build time, and from GitHub in the browser.
+- Replace the made-up package `gh:acme/retry` on the home page with lanoda (`gh:lucash-org/lanoda`), a Lean 4 proof checker in lucash. The script gets a real Lean 4 proof that uses `Quot.sound` with curl, and checks it. lucash.org serves a copy of the export from lanoda at `/audit-quotientSound.ndjson`, so that the curl command is short. The site reads the version of lanoda from the module proxy at build time, and from GitHub in the browser.
 - Use lucash-org/lucash for release downloads, documentation links, and build attestations. Keep the exact signed attestation of v0.5.0 valid after the repository move.
 - List only the archives for macOS and Linux in the install table. Name the WebAssembly archive for WASI in its own line, because it does not install on a system.
 - Add Google Analytics 4 to each page, in the property "lucash.org". play.lucash.org uses the same web stream.

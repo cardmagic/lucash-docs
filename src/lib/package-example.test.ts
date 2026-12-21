@@ -75,16 +75,18 @@ describe("the package example", () => {
     expect(packageScript).toContain('import { lanoda } from "gh:lucash-org/lanoda@^0"');
     expect(packageScript).toContain("Quot.sound h");
     expect(Math.max(...packageScript.split("\n").map((line) => line.length))).toBeLessThanOrEqual(60);
-    expect(packageScript.trimEnd().split("\n").at(-1)).toBe("lanoda audit-quotientSound.ndjson");
+    expect(packageScript.trimEnd().split("\n").slice(-2)).toEqual([
+      "curl -fsSLO https://lucash.org/audit-quotientSound.ndjson",
+      "lanoda audit-quotientSound.ndjson",
+    ]);
   });
 
   it("shows the version that lv adds", () => {
-    expect(packageCommands("0.1.0")).toBe(`$ curl -fsSLO https://lucash.org/audit-quotientSound.ndjson
-$ lv add gh:lucash-org/lanoda@^0
+    expect(packageCommands("0.1.0")).toBe(`$ lv add gh:lucash-org/lanoda@^0
 added lanoda = "gh:lucash-org/lanoda@^0" (0.1.0)
 $ lv sync
 synced 2 packages
-$ lucash --offline check-quot.lsh
+$ lucash check-quot.lsh
 Assumption: Quot.sound (type 101)
 Checked 1 theorem(s), 1 axiom assumption(s)
 $ lvx lanoda --verbose audit-quotientSound.ndjson
@@ -101,11 +103,12 @@ Checked 1 theorem(s), 1 axiom assumption(s)`);
 
   it("leaves out the output of lv add when the version is not known", () => {
     expect(packageCommands(undefined)).not.toContain("added lanoda");
-    expect(packageCommands(undefined)).toContain("\n$ lv add gh:lucash-org/lanoda@^0\n$ lv sync\n");
+    expect(packageCommands(undefined)).toMatch(/^\$ lv add gh:lucash-org\/lanoda@\^0\n\$ lv sync\n/);
   });
 
   it("gets a copy of the Lean 4 export that lucash.org serves", () => {
-    const url = new URL(packageCommands("0.1.0").split("\n")[0].split(" ").at(-1) ?? "");
+    const curl = packageScript.split("\n").find((line) => line.startsWith("curl ")) ?? "";
+    const url = new URL(curl.split(" ").at(-1) ?? "");
     expect(url.origin).toBe("https://lucash.org");
     const lines = readFileSync(new URL(`../../public${url.pathname}`, import.meta.url), "utf8").trimEnd().split("\n");
     expect(JSON.parse(lines[0]).meta.exporter).toEqual({ name: "lean4export", version: "3.1.0" });

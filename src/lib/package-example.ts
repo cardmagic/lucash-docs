@@ -78,6 +78,7 @@ import { lanoda } from "${SPECIFIER}"
 #   theorem quotientSound.{u} {α : Sort u}
 #       {r : α → α → Prop} {a b : α} (h : r a b) :
 #       Quot.mk r a = Quot.mk r b := Quot.sound h
+curl -fsSLO ${SITE_URL}/audit-quotientSound.ndjson
 lanoda audit-quotientSound.ndjson`;
 
 function addedLine(version: string): string {
@@ -90,12 +91,11 @@ function ref(version: string | undefined): string {
 
 export function packageCommands(version: string | undefined): string {
   return [
-    `$ curl -fsSLO ${SITE_URL}/audit-quotientSound.ndjson`,
     `$ lv add ${SPECIFIER}`,
     ...(version === undefined ? [] : [addedLine(version)]),
     "$ lv sync",
     "synced 2 packages",
-    "$ lucash --offline check-quot.lsh",
+    "$ lucash check-quot.lsh",
     "Assumption: Quot.sound (type 101)",
     "Checked 1 theorem(s), 1 axiom assumption(s)",
     "$ lvx lanoda --verbose audit-quotientSound.ndjson",
