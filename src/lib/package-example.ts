@@ -1,3 +1,5 @@
+import { SITE_URL } from "./site";
+
 const PACKAGE = "lucash-org/lanoda";
 const SPECIFIER = `gh:${PACKAGE}@^0`;
 const PROXY_LIST_URL = `https://proxy.lucash.org/gh/${PACKAGE}/@v/list`;
@@ -72,11 +74,11 @@ export const packageScript = `#!/usr/bin/env lucash
 # check-quot.lsh
 import { lanoda } from "${SPECIFIER}"
 
-# quotientSound.ndjson is the Lean 4 export of this proof:
-#   theorem quotientSound.{u} {α : Sort u} {r : α → α → Prop}
-#       {a b : α} (h : r a b) : Quot.mk r a = Quot.mk r b :=
-#     Quot.sound h
-lanoda quotientSound.ndjson`;
+# audit-quotientSound.ndjson is the Lean 4 export of:
+#   theorem quotientSound.{u} {α : Sort u}
+#       {r : α → α → Prop} {a b : α} (h : r a b) :
+#       Quot.mk r a = Quot.mk r b := Quot.sound h
+lanoda audit-quotientSound.ndjson`;
 
 function addedLine(version: string): string {
   return `added lanoda = "${SPECIFIER}" (${version})`;
@@ -86,13 +88,9 @@ function ref(version: string | undefined): string {
   return version === undefined ? "main" : `v${version}`;
 }
 
-function rawFixtureUrl(version: string | undefined): string {
-  return `https://raw.githubusercontent.com/${PACKAGE}/${ref(version)}/${FIXTURE}`;
-}
-
 export function packageCommands(version: string | undefined): string {
   return [
-    `$ curl -fsSL -o quotientSound.ndjson ${rawFixtureUrl(version)}`,
+    `$ curl -fsSLO ${SITE_URL}/audit-quotientSound.ndjson`,
     `$ lv add ${SPECIFIER}`,
     ...(version === undefined ? [] : [addedLine(version)]),
     "$ lv sync",
@@ -100,7 +98,7 @@ export function packageCommands(version: string | undefined): string {
     "$ lucash --offline check-quot.lsh",
     "Assumption: Quot.sound (type 101)",
     "Checked 1 theorem(s), 1 axiom assumption(s)",
-    `$ lvx ${SPECIFIER} --verbose quotientSound.ndjson`,
+    "$ lvx lanoda --verbose audit-quotientSound.ndjson",
     "Assumption: Quot.sound (type 101)",
     "Checked axiom Quot.sound",
     "Checked thm quotientSound",
@@ -114,5 +112,5 @@ export function fixtureUrl(version: string | undefined): string {
 }
 
 export function refreshVersion(text: string, old: string, version: string): string {
-  return text.replaceAll(`(${old})`, `(${version})`).replaceAll(`/v${old}/`, `/v${version}/`);
+  return text.replaceAll(`(${old})`, `(${version})`);
 }

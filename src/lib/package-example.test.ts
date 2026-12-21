@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   fixtureUrl,
@@ -73,11 +74,12 @@ describe("the package example", () => {
   it("imports lanoda and checks the Lean 4 export of a proof with Quot.sound", () => {
     expect(packageScript).toContain('import { lanoda } from "gh:lucash-org/lanoda@^0"');
     expect(packageScript).toContain("Quot.sound h");
-    expect(packageScript.trimEnd().split("\n").at(-1)).toBe("lanoda quotientSound.ndjson");
+    expect(Math.max(...packageScript.split("\n").map((line) => line.length))).toBeLessThanOrEqual(60);
+    expect(packageScript.trimEnd().split("\n").at(-1)).toBe("lanoda audit-quotientSound.ndjson");
   });
 
   it("shows the version that lv adds", () => {
-    expect(packageCommands("0.1.0")).toBe(`$ curl -fsSL -o quotientSound.ndjson https://raw.githubusercontent.com/lucash-org/lanoda/v0.1.0/fixtures/audit-quotientSound.ndjson
+    expect(packageCommands("0.1.0")).toBe(`$ curl -fsSLO https://lucash.org/audit-quotientSound.ndjson
 $ lv add gh:lucash-org/lanoda@^0
 added lanoda = "gh:lucash-org/lanoda@^0" (0.1.0)
 $ lv sync
@@ -85,19 +87,29 @@ synced 2 packages
 $ lucash --offline check-quot.lsh
 Assumption: Quot.sound (type 101)
 Checked 1 theorem(s), 1 axiom assumption(s)
-$ lvx gh:lucash-org/lanoda@^0 --verbose quotientSound.ndjson
+$ lvx lanoda --verbose audit-quotientSound.ndjson
 Assumption: Quot.sound (type 101)
 Checked axiom Quot.sound
 Checked thm quotientSound
 Checked 1 theorem(s), 1 axiom assumption(s)`);
   });
 
-  it("leaves out the output of lv add when the version is not known, and gets the export from main", () => {
+  it("keeps each command short enough for a half-width panel", () => {
+    const commands = packageCommands("0.1.0").split("\n").filter((line) => line.startsWith("$ "));
+    expect(Math.max(...commands.map((line) => line.length))).toBeLessThanOrEqual(60);
+  });
+
+  it("leaves out the output of lv add when the version is not known", () => {
     expect(packageCommands(undefined)).not.toContain("added lanoda");
     expect(packageCommands(undefined)).toContain("\n$ lv add gh:lucash-org/lanoda@^0\n$ lv sync\n");
-    expect(packageCommands(undefined).split("\n")[0]).toBe(
-      "$ curl -fsSL -o quotientSound.ndjson https://raw.githubusercontent.com/lucash-org/lanoda/main/fixtures/audit-quotientSound.ndjson",
-    );
+  });
+
+  it("gets a copy of the Lean 4 export that lucash.org serves", () => {
+    const url = new URL(packageCommands("0.1.0").split("\n")[0].split(" ").at(-1) ?? "");
+    expect(url.origin).toBe("https://lucash.org");
+    const lines = readFileSync(new URL(`../../public${url.pathname}`, import.meta.url), "utf8").trimEnd().split("\n");
+    expect(JSON.parse(lines[0]).meta.exporter).toEqual({ name: "lean4export", version: "3.1.0" });
+    expect(lines.some((line) => line.includes('"str":"quotientSound"'))).toBe(true);
   });
 
   it("links the export at the tag of the version, or at main", () => {
@@ -109,7 +121,7 @@ Checked 1 theorem(s), 1 axiom assumption(s)`);
     );
   });
 
-  it("changes the version in the output of lv add and in the URL of the export", () => {
+  it("changes only the version in the output of lv add", () => {
     expect(refreshVersion(packageCommands("0.1.0"), "0.1.0", "0.2.0")).toBe(packageCommands("0.2.0"));
   });
 });
