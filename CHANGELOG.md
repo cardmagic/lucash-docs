@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Replace "Add types one step at a time" on the home page with "Set up your agent in one prompt": a prompt with a Copy button that a person pastes into any coding agent. The agent installs lucash and adds rules for strong `.lsh` scripts, contracts, `needs`, `lsc`, and `lsc --verify` to the project. The hero button "Set up your agent" goes there. Getting started and the contracts page already have the typing steps. llms.txt includes the prompt.
 - Leave the note about `--HEAD` out of the HTML when Homebrew already installs the version that added the feature. The note still shows while Homebrew installs an older version.
 - Frame the Script view of the playground in the hero, in place of the shell. It opens with the agent example and its four problems, and Run runs it. The static copy of the same example lower on the page goes away. The fallback of the frame is that example as static code.
 - Cut the home page from about 3,200 words of text to about 650. It keeps the hero, one example of agent mistakes that lucash catches, four typing steps, packages, install, the compatibility score, and four questions. The guardrail table and the security examples move to a new docs page, Guardrails for agents. The feature cards and the comparison table go away.

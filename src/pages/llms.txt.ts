@@ -3,6 +3,7 @@ import { buildCompat } from "../lib/build-compat";
 import { buildHomebrewVersion } from "../lib/build-homebrew";
 import { buildRelease } from "../lib/build-release";
 import { compatText } from "../lib/compat";
+import { AGENT_PROMPT } from "../lib/agent-prompt";
 import { nativeArchives, wasiArchive } from "../lib/release";
 import { showsVersionNote } from "../lib/version";
 import {
@@ -76,6 +77,12 @@ ${compatLine}
 ${install}
 - Try lucash in a browser at ${PLAYGROUND_URL}. It runs lucash and lsc as WebAssembly, with a Shell tab and a Script tab that checks a script with lsc.
 - The license is MIT. The source is at ${REPOSITORY_URL}.
+
+## Set up an agent
+
+A person can paste this prompt into a coding agent:
+
+${AGENT_PROMPT}
 
 ## Docs
 

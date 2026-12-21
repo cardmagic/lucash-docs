@@ -10,56 +10,20 @@ import VersionNote from "../components/VersionNote.astro";
 import { buildCompat } from "../lib/build-compat";
 import { CASES_PATH, compatPercent, compatText, openAreas } from "../lib/compat";
 import { hallucinationOutput, hallucinationScript } from "../lib/agent-example";
-import { verifyClause, verifyFailure, verifyScript } from "../lib/verify-example";
+import { AGENT_PROMPT } from "../lib/agent-prompt";
 import {
-  CONTRACTS_SINCE,
   HOMEBREW_COMMAND,
   INSTALL_SCRIPT_COMMAND,
   NEW_ISSUE_URL,
   PACKAGES_SINCE,
   RELEASES_URL,
   REPOSITORY_URL,
-  VERIFY_SINCE,
 } from "../lib/site";
 
 const compat = await buildCompat();
 const areas = compat ? openAreas(compat, 8) : [];
 
 const themes = { light: "github-light", dark: "github-dark" } as const;
-
-const plainBash = `check() {
-  curl -sf "http://$1:$2/health" > /dev/null
-}
-
-check web1 8080 || echo "web1 is down" >&2`;
-
-const typedFunction = `# check-hosts.lsh
-function check(host: string, port: number = 80): boolean {
-  curl -sf "http://$host:$port/health" > /dev/null
-}
-
-check web1 8080 || echo "web1 is down" >&2
-check web1 http`;
-
-const lscError = `$ lsc check-hosts.lsh
-check-hosts.lsh:7:12: error: argument 2 of \`check\` must be a number, but "http" is not a number`;
-
-const contract = `#!/usr/bin/env lucash
-# scale-web.lsh
-function scale(service: string, replicas: number): boolean
-  requires service != ""
-  requires replicas >= 1 && replicas <= 20
-  ensures result || status == 3
-{
-  ./scale-service "$service" "$replicas"
-}
-
-scale web 3
-scale web 0`;
-
-const contractError = `$ lucash scale-web.lsh
-scaled web to 3
-scale-web.lsh:12: error: call of \`scale\` breaks \`requires replicas >= 1 && replicas <= 20\` (line 5)`;
 
 const checks = [
   {
@@ -112,7 +76,7 @@ const faqJson = {
   <section class="border-b border-line">
     <div class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:py-24">
       <div class="min-w-0">
-        <a href="#verify" class="mb-6 inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full border border-accent bg-card px-4 py-1.5 text-sm hover:bg-bg">
+        <a href="/docs/contracts/#prove-contracts-with-lsc---verify" class="mb-6 inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full border border-accent bg-card px-4 py-1.5 text-sm hover:bg-bg">
           <code class="font-mono font-semibold text-accent">lsc --verify</code>
           <span>Prove your bash scripts with Z3 →</span>
         </a>
@@ -122,8 +86,8 @@ const faqJson = {
         <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">Agents already write bash. Lucash makes sure it's safe and correct before it runs.</p>
         <p class="mt-4 max-w-xl text-lg text-muted">TypeScript stops AI hallucinations before code runs. Lucash does the same for bash.</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
-          <a href={REPOSITORY_URL} class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">GitHub</a>
+          <a href="#setup" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Set up your agent</a>
+          <a href="/docs/getting-started/" class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">Get started</a>
         </div>
         <p class="mt-6 text-sm text-muted">Early, and moving fast. <ReleaseStamp />.</p>
         {
@@ -162,45 +126,36 @@ const faqJson = {
     </p>
   </section>
 
-  <section class="border-y border-line bg-card">
-    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-      <h2 class="text-3xl font-bold tracking-tight">Add types one step at a time</h2>
-      <p class="mt-3 max-w-2xl text-muted">Start from plain bash. Add types and contracts where they matter.</p>
-      <div class="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-2">
-        <div class="min-w-0">
-          <h3 class="font-semibold"><span class="font-mono text-accent">1.</span> Plain bash</h3>
-          <p class="mt-1 text-muted">Lucash runs it as it is.</p>
-          <div class="mt-3"><Code code={plainBash} lang="bash" themes={themes} /></div>
-        </div>
-        <div class="min-w-0">
-          <h3 class="font-semibold"><span class="font-mono text-accent">2.</span> Add types</h3>
-          <p class="mt-1 text-muted">The callers stay the same. lsc finds the bad call.</p>
-          <div class="mt-3 space-y-3">
-            <Code code={typedFunction} lang="bash" themes={themes} />
-            <Code code={lscError} lang="console" themes={themes} wrap />
-          </div>
-        </div>
-        <div class="min-w-0">
-          <h3 class="font-semibold"><span class="font-mono text-accent">3.</span> Add a contract</h3>
-          <p class="mt-1 text-muted">A bad value stops at the call.</p>
-          <VersionNote since={CONTRACTS_SINCE} what="contracts" />
-          <div class="mt-3 space-y-3">
-            <Code code={contract} lang="bash" themes={themes} />
-            <Code code={contractError} lang="console" themes={themes} wrap />
-          </div>
-        </div>
-        <div id="verify" class="min-w-0 scroll-mt-20">
-          <h3 class="font-semibold"><span class="font-mono text-accent">4.</span> Prove it</h3>
-          <p class="mt-1 text-muted">lsc --verify finds the input that breaks a contract. Change line 10 to <code class="font-mono">{verifyClause}</code>, and it proves the call.</p>
-          <VersionNote since={VERIFY_SINCE} what="lsc --verify" />
-          <div class="mt-3 space-y-3">
-            <Code code={verifyScript} lang="bash" themes={themes} />
-            <Code code={verifyFailure} lang="console" themes={themes} wrap />
-          </div>
-        </div>
+  <section id="setup" class="scroll-mt-16 border-y border-line bg-card">
+    <div class="mx-auto max-w-4xl px-4 py-20 sm:px-6">
+      <h2 class="text-3xl font-bold tracking-tight">Set up your agent in one prompt</h2>
+      <p class="mt-3 max-w-2xl text-muted">Paste this into Claude Code, Codex, Cursor, or any agent that runs shell commands. It installs lucash and adds the rules to your project, so each script your agent writes is checked before it runs.</p>
+      <div data-copy class="relative mt-6 rounded-lg border border-line bg-bg">
+        <button type="button" data-copy-button class="absolute right-3 top-3 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-strong">Copy prompt</button>
+        <pre data-copy-text class="overflow-x-auto whitespace-pre-wrap p-5 pt-16 font-mono text-sm leading-relaxed sm:pt-5 sm:pr-40">{AGENT_PROMPT}</pre>
       </div>
+      <p class="mt-4 text-sm text-muted">New to lucash? <a href="/docs/getting-started/" class="text-accent hover:underline">Getting started</a> adds types to a bash script one step at a time.</p>
     </div>
   </section>
+
+  <script>
+    const COPY_LABEL = "Copy prompt";
+    for (const root of document.querySelectorAll<HTMLElement>("[data-copy]")) {
+      const button = root.querySelector<HTMLButtonElement>("[data-copy-button]");
+      const text = root.querySelector<HTMLElement>("[data-copy-text]");
+      if (button === null || text === null) continue;
+      button.addEventListener("click", () => {
+        navigator.clipboard.writeText(text.textContent ?? "").then(
+          () => (button.textContent = "Copied"),
+          () => {
+            window.getSelection()?.selectAllChildren(text);
+            button.textContent = "Selected: press ⌘C or Ctrl+C";
+          },
+        );
+        window.setTimeout(() => (button.textContent = COPY_LABEL), 2500);
+      });
+    }
+  </script>
 
   <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
     <h2 class="text-3xl font-bold tracking-tight">Use packages</h2>

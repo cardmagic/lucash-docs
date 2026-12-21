@@ -26,7 +26,7 @@ The agent asks for a cleanup of `/`. Lucash refuses the file, so the good call o
 # typed: strong
 # cleanup.lsh
 function cleanup(dir: string, days: number): boolean
-  requires dir.startsWith("/srv/app/tmp/")
+  requires dir.startsWith("/srv/app/tmp/") && !dir.includes("..")
   requires days >= 7
 {
   find "$dir" -type f -mtime "+$days" -delete
@@ -39,11 +39,11 @@ cleanup / 0
 ```console
 $ lucash cleanup.lsh
 cleanup.lsh:12:1: error: call of `cleanup` breaks `requires days >= 7` (line 6)
-cleanup.lsh:12:1: error: call of `cleanup` breaks `requires dir.startsWith("/srv/app/tmp/")` (line 5)
+cleanup.lsh:12:1: error: call of `cleanup` breaks `requires dir.startsWith("/srv/app/tmp/") && !dir.includes("..")` (line 5)
 lucash: cleanup.lsh is strong and has 2 type errors. No line ran.
 ```
 
-When the path comes in during the run, for example from `$TARGET`, the runtime checks the contract at the call and stops the script before `find` runs.
+A `startsWith` check alone lets `/srv/app/tmp/../../etc` through, so the clause also refuses `..`. Resolve a path with `realpath` before the call, so that a symlink cannot get past the check either. When the path comes in during the run, for example from `$TARGET`, the runtime checks the contract at the call and stops the script before `find` runs.
 
 ## An injected value cannot become code
 

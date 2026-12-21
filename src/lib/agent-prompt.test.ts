@@ -1,0 +1,66 @@
+import { existsSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { AGENT_PROMPT } from "./agent-prompt";
+import { HOMEBREW_COMMAND, INSTALL_SCRIPT_COMMAND, SITE_URL } from "./site";
+
+const FLAGS: Record<string, string[]> = {
+  lsc: ["--verify", "--level"],
+  lucash: ["--version", "--strong"],
+};
+
+function commands(name: string): string[] {
+  return [...AGENT_PROMPT.matchAll(/`([^`]+)`/g)].map((match) => match[1]).filter((code) => code.startsWith(`${name} `));
+}
+
+describe("the agent prompt", () => {
+  it("installs lucash with the same commands as the install section", () => {
+    expect(AGENT_PROMPT).toContain(HOMEBREW_COMMAND);
+    expect(AGENT_PROMPT).toContain(INSTALL_SCRIPT_COMMAND);
+  });
+
+  it.each(Object.keys(FLAGS))("uses only the flags that %s has in the newest release", (name) => {
+    expect(commands(name).length).toBeGreaterThan(0);
+    for (const command of commands(name)) {
+      const flags = command.split(" ").filter((word) => word.startsWith("--"));
+      expect(flags.every((flag) => FLAGS[name].includes(flag))).toBe(true);
+    }
+  });
+
+  it("asks for strong files, contracts, and needs lines", () => {
+    expect(AGENT_PROMPT).toContain("# typed: strong");
+    expect(AGENT_PROMPT).toContain("requires ");
+    expect(AGENT_PROMPT).toContain("needs ");
+  });
+
+  it("shows a path guard that also refuses .. in the path", () => {
+    expect(AGENT_PROMPT).toContain('requires dir.startsWith("/srv/app/tmp/") && !dir.includes("..")');
+    expect(AGENT_PROMPT).toContain("realpath");
+  });
+
+  it("says that a skipped proof is no proof, and how to get one", () => {
+    expect(AGENT_PROMPT).toContain("verification skipped");
+    expect(AGENT_PROMPT).toContain("if (...)");
+  });
+
+  it("passes script arguments to a typed function, the form that lsc accepts", () => {
+    expect(AGENT_PROMPT).toContain('"$1"');
+  });
+
+  it("tells the agent not to silence an error", () => {
+    expect(AGENT_PROMPT).toContain("Never add `# lsc-expect-error`");
+  });
+
+  it("links only to pages of the site that exist", () => {
+    const paths = [...AGENT_PROMPT.matchAll(new RegExp(`${SITE_URL}(/[^\\s)]*)`, "g"))].map((match) => match[1]);
+    const sources: Record<string, string> = {
+      "/llms.txt": "../pages/llms.txt.ts",
+      "/docs/agents/": "../content/docs/agents.md",
+      "/install.sh": "../../public/install.sh",
+    };
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of paths) {
+      expect(sources[path]).toBeDefined();
+      expect(existsSync(new URL(sources[path], import.meta.url))).toBe(true);
+    }
+  });
+});

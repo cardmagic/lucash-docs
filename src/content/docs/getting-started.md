@@ -210,7 +210,7 @@ ln -s "$PWD/lucash/editors/vim" ~/.vim/pack/lucash/start/lucash
 
 - [Typed functions](/docs/typed-functions/): add types to a bash function.
 - [Typed variables](/docs/typed-variables/): put a type on `local`, `declare`, or `readonly`.
-- [Contracts](/docs/contracts/): give a function conditions with `requires` and `ensures`.
+- [Contracts](/docs/contracts/): give a function conditions with `requires` and `ensures`, and prove them with `lsc --verify`.
 - [Types](/docs/types/): name a type, use a union, and let `lsc` narrow a type.
 - [Data, loops, and blocks](/docs/data-and-blocks/): declare typed arrays and records, and write lucash expressions.
 - [Control flow](/docs/control-flow/): write `if` and `while` with lucash expressions.
