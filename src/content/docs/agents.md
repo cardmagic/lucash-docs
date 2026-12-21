@@ -21,7 +21,7 @@ function prune(dir: string, days: number): boolean
   requires days >= 1 && days % 1 == 0
 {
   local -a files
-  mapfile -t files < <(find "$dir" -maxdepth 1 -type f -name '*.log' -mtime "+$days")
+  mapfile -t files < <(find "$dir" -maxdepth 1 -type f -name '*.log' -mmin "+$((days * 1440))")
   local count: number = 0
   for file in "${files[@]}"; do
     rm -- "$file"

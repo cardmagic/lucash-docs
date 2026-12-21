@@ -74,6 +74,26 @@ describe("the agent prompt", () => {
     expect(AGENT_PROMPT).toContain("A \"verification skipped\" note is fine");
   });
 
+  it("tells the agent to write the script first, not a prototype of bash forms", () => {
+    expect(AGENT_PROMPT).toContain("Write the whole script first. Do not test bash forms in a prototype.");
+    expect(AGENT_PROMPT).toContain("If a bash form fails in lucash, change it to a simpler form.");
+  });
+
+  it("tests a script that deletes files only on fake files, in the folder that the user names or a new one", () => {
+    expect(AGENT_PROMPT).toContain(
+      "only on fake files: in the folder that the user names, or else in a new folder from `mktemp -d`.",
+    );
+  });
+
+  it("finds old files by their exact age, not by whole days", () => {
+    expect(AGENT_PROMPT).toContain('-mmin "+$((days * 1440))"');
+    expect(AGENT_PROMPT).not.toContain("-mtime");
+  });
+
+  it("resolves a path with realpath, so that a symlink cannot get past the check", () => {
+    expect(AGENT_PROMPT).toContain("Resolve a path with `realpath` before the call");
+  });
+
   it("passes script arguments to a typed function, the form that lsc accepts", () => {
     expect(AGENT_PROMPT).toContain('"$1"');
   });

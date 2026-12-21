@@ -24,7 +24,7 @@ function prune(dir: string, days: number): boolean
   requires days >= 1 && days % 1 == 0
 {
   local -a files
-  mapfile -t files < <(find "$dir" -maxdepth 1 -type f -name '*.log' -mtime "+$days")
+  mapfile -t files < <(find "$dir" -maxdepth 1 -type f -name '*.log' -mmin "+$((days * 1440))")
   local count: number = 0
   for file in "\${files[@]}"; do
     rm -- "$file"
@@ -40,9 +40,10 @@ fi
 prune "$1" "$2"
 \`\`\`
 
-- Put a \`requires\` clause on each value that can do damage, such as a path to delete, a count, or an age. A \`number\` accepts 2.5, so require a whole number where the command needs one, as the template does. Check the argument count, then pass script arguments such as \`"$1"\` straight to a typed function, which checks them at the call.
+- Put a \`requires\` clause on each value that can do damage, such as a path to delete, a count, or an age. A \`number\` accepts 2.5, so require a whole number where the command needs one, as the template does. Resolve a path with \`realpath\` before the call, so that a symlink cannot get past the check. Check the argument count, then pass script arguments such as \`"$1"\` straight to a typed function, which checks them at the call.
 - Name each command that a machine can lack, such as \`jq\`, on a \`needs\` line at the start of a line.
-- Run \`lsc FILE\` and fix each error. Then run the script with \`lucash FILE\`. Lucash runs no line of a strong file until the file passes lsc.
+- Write the whole script first. Do not test bash forms in a prototype. Run \`lsc FILE\` and fix each error. Then run the script with \`lucash FILE\`. Lucash runs no line of a strong file until the file passes lsc. If a bash form fails in lucash, change it to a simpler form.
+- Test a script that deletes or changes files only on fake files: in the folder that the user names, or else in a new folder from \`mktemp -d\`.
 - If \`z3\` is installed, you can also run \`lsc --verify FILE\` and fix each counterexample. A "verification skipped" note is fine: do not rewrite a script only to get a proof.
 - Never add \`# lsc-expect-error\` to get past an error. Fix the code.
 - Read ${SITE_URL}/llms.txt only when lsc reports an error that you do not understand. What lucash catches and misses: ${SITE_URL}/docs/agents/`;
