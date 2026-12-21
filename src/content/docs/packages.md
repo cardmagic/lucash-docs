@@ -3,6 +3,7 @@ title: Packages
 description: "Import code from a git repository with gh: and git:, lock the versions of a project, and run commands of packages with lv and lvx."
 order: 9
 since: "0.3.0"
+example: package
 ---
 
 ## Import a package

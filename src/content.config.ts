@@ -9,6 +9,7 @@ const docs = defineCollection({
     description: z.string(),
     order: z.number(),
     since: z.string().optional(),
+    example: z.enum(["package"]).optional(),
   }),
 });
 

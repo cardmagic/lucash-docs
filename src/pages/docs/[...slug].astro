@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import PackageExample from "../../components/PackageExample.astro";
 import VersionNote from "../../components/VersionNote.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 
@@ -16,5 +17,15 @@ const { Content } = await render(entry);
   <h1>{entry.data.title}</h1>
   <p class="lead">{entry.data.description}</p>
   {entry.data.since && <div class="not-prose mb-8"><VersionNote since={entry.data.since} what={entry.data.title.toLowerCase()} /></div>}
+  {
+    entry.data.example === "package" && (
+      <>
+        <h2 id="try-a-real-package">Try a real package</h2>
+        <div class="not-prose mb-10">
+          <PackageExample themes={{ light: "github-light", dark: "github-dark" }} />
+        </div>
+      </>
+    )
+  }
   <Content />
 </DocsLayout>

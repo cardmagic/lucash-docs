@@ -11,7 +11,7 @@ const { themes } = Astro.props;
 const version = await buildPackageVersion();
 ---
 
-<div class="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2">
+<div class="mt-6 grid grid-cols-1 gap-3">
   <div class="min-w-0"><Code code={packageScript} lang="bash" themes={themes} /></div>
   <div data-package-example data-version={version ?? ""} class="min-w-0">
     <Code code={packageCommands(version)} lang="console" themes={themes} />
