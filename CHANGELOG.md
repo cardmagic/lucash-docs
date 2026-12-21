@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expand the FAQ "Is lucash safe to give to an agent?" with the safety layers behind "Provably Safe": the strong gate of `lsc`, `lsc --verify` with Z3, runtime contracts, package hashes, and `lsc --level` on an existing `.sh` file. The Guardrails for agents page lists each layer. The home page, that page, and llms.txt say that lucash checks the script, not what each command does, so run agents in a sandbox too.
 - The agent prompt now asks where to put the lucash rules, as a multiple-choice question: in the global instructions file of the agent (the default), or only in the current directory. Before, it always wrote to the instructions file of the project.
 - Move the lanoda package example from the home page to the top of the Packages docs page, as "Try a real package". The two panels stack there, because the docs column is narrower.
 - Replace "Add types one step at a time" on the home page with "Set up your agent in one prompt": a prompt with a Copy button that a person pastes into any coding agent. The agent installs lucash and adds rules for strong `.lsh` scripts, contracts, `needs`, `lsc`, and `lsc --verify` to the project. The hero button "Set up your agent" goes there. Getting started and the contracts page already have the typing steps. llms.txt includes the prompt.

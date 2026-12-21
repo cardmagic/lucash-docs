@@ -37,14 +37,21 @@ const checks = [
   },
 ];
 
-const faqs = [
+const faqs: { question: string; answer: string; layers?: string[] }[] = [
   {
     question: "Does lucash run my bash scripts?",
     answer: `Plain bash is valid lucash, but bash compatibility is not complete yet.${compat ? ` ${compatPercent(compat)}% of the bash test cases pass today.` : ""} lucash --posix-bash turns the lucash keywords off.`,
   },
   {
     question: "Is lucash safe to give to an agent?",
-    answer: "It makes agent scripts safer, but it cannot make every command safe. Lucash checks the script, not what each command does. Run agents in a sandbox too.",
+    answer: "Lucash checks the script that an agent writes.",
+    layers: [
+      "A strong file needs types. lucash runs no line of a strict or strong file until lsc finds no error, unless a # lsc-expect-error comment lets the next line through.",
+      "lsc --verify proves contracts with Z3. The runtime stops a call that breaks a contract.",
+      "lucash.lock pins each package by the hash of its regular files. By default, the checksum log checks each new public gh: package.",
+      "lsc --level can check an existing .sh file.",
+      'Lucash checks the script, not what each command does. rm -rf "$dir" is still valid bash, so run agents in a sandbox too.',
+    ],
   },
   {
     question: "How is lucash different from Amber or Oils?",
@@ -62,7 +69,10 @@ const faqJson = {
   mainEntity: faqs.map((faq) => ({
     "@type": "Question",
     name: faq.question,
-    acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.layers ? `${faq.answer} ${faq.layers.join(" ")}` : faq.answer,
+    },
   })),
 };
 ---
@@ -221,7 +231,21 @@ const faqJson = {
               <span class="mr-2 inline-block font-mono text-accent transition-transform group-open:rotate-90">›</span>
               {faq.question}
             </summary>
-            <p class="mt-3 pl-5 text-muted">{faq.answer}</p>
+            <div class="mt-3 space-y-2 pl-5 text-muted">
+              <p>{faq.answer}</p>
+              {faq.layers && (
+                <ul class="list-disc space-y-1 pl-5">
+                  {faq.layers.map((layer) => (
+                    <li>{layer}</li>
+                  ))}
+                </ul>
+              )}
+              {faq.layers && (
+                <p>
+                  <a href="/docs/agents/#is-lucash-safe-to-give-to-an-agent" class="text-accent hover:underline">The safety layers behind Provably Safe</a>
+                </p>
+              )}
+            </div>
           </details>
         ))
       }
