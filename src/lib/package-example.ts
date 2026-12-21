@@ -2,6 +2,7 @@ const PACKAGE = "lucash-org/lanoda";
 const SPECIFIER = `gh:${PACKAGE}@^0`;
 const PROXY_LIST_URL = `https://proxy.lucash.org/gh/${PACKAGE}/@v/list`;
 const TAGS_URL = `https://api.github.com/repos/${PACKAGE}/tags?per_page=100`;
+const FIXTURE = "fixtures/audit-quotientSound.ndjson";
 const VERSION_TAG = /^v?(\d+)\.(\d+)\.(\d+)$/;
 
 type Parts = [number, number, number];
@@ -81,8 +82,17 @@ function addedLine(version: string): string {
   return `added lanoda = "${SPECIFIER}" (${version})`;
 }
 
+function ref(version: string | undefined): string {
+  return version === undefined ? "main" : `v${version}`;
+}
+
+function rawFixtureUrl(version: string | undefined): string {
+  return `https://raw.githubusercontent.com/${PACKAGE}/${ref(version)}/${FIXTURE}`;
+}
+
 export function packageCommands(version: string | undefined): string {
   return [
+    `$ curl -fsSL -o quotientSound.ndjson ${rawFixtureUrl(version)}`,
     `$ lv add ${SPECIFIER}`,
     ...(version === undefined ? [] : [addedLine(version)]),
     "$ lv sync",
@@ -100,10 +110,9 @@ export function packageCommands(version: string | undefined): string {
 
 /** The Lean 4 export that the example checks, at the tag that `lv add` takes. */
 export function fixtureUrl(version: string | undefined): string {
-  const ref = version === undefined ? "main" : `v${version}`;
-  return `https://github.com/${PACKAGE}/blob/${ref}/fixtures/audit-quotientSound.ndjson`;
+  return `https://github.com/${PACKAGE}/blob/${ref(version)}/${FIXTURE}`;
 }
 
 export function refreshVersion(text: string, old: string, version: string): string {
-  return text.replaceAll(`(${old})`, `(${version})`);
+  return text.replaceAll(`(${old})`, `(${version})`).replaceAll(`/v${old}/`, `/v${version}/`);
 }
