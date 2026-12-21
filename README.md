@@ -1,6 +1,6 @@
 # lucash-docs
 
-The source of https://lucash.org, the site of [lucash](https://github.com/lucash-org/lucash): Provably Safe Bash for Agents.
+The source of https://lucash.org, the site of [lucash](https://github.com/lucash-org/lucash). Lucash: Provably Safe Bash for Agents.
 
 ```sh
 pnpm install

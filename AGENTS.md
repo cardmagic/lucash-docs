@@ -1,6 +1,6 @@
 # Agent guide for lucash-docs
 
-This repo builds https://lucash.org, the site of lucash: Provably Safe Bash for Agents. The source of lucash is https://github.com/lucash-org/lucash.
+This repo builds https://lucash.org, the site of lucash. Its headline is "Lucash: Provably Safe Bash for Agents". The source of lucash is https://github.com/lucash-org/lucash.
 
 ## Commands
 
@@ -37,7 +37,7 @@ The example check compares only the exit status of `lsc`. Before you change a `c
 - The package example on the home page uses the real package lanoda (`gh:lucash-org/lanoda`), a Lean 4 proof checker in lucash. `src/lib/package-example.ts` reads the version of lanoda from the module proxy at build time, because `lv add` reads the proxy. The browser reads the tags on GitHub, because the proxy sends no CORS headers. `public/audit-quotientSound.ndjson` is a copy of `fixtures/audit-quotientSound.ndjson` from lanoda v0.1.0, so that the curl command is short. Keep the copy the same as the file in lanoda. The example check does not read the home page. Before you change the example, run it with the release binaries and copy the output.
 - The `lsc --verify` example on the home page (`src/lib/verify-example.ts`) and on the contracts page needs `z3` on `PATH`. `check:examples` runs only plain `lsc`, so run `lsc --verify` by hand with the `lsc` of the newest release, and copy the output. The tests check that the line numbers in the output agree with the script.
 - Never say that each bash script runs unchanged. Bash compatibility is not complete. Link to the score at `/#compatibility`.
-- The brand is "Provably Safe Bash for Agents" (`TAGLINE` in `src/lib/site.ts`). Each safety claim names the check that makes it true: the strong gate of `lsc`, `lsc --verify` with Z3, or the runtime. Keep the section "What “provably safe” means" on the home page. Never say that lucash makes a command safe: a contract limits values, not the effects of a command. Leave out features that are only in an open pull request until a release has them.
+- The headline is "Lucash: Provably Safe Bash for Agents" (`TAGLINE` in `src/lib/site.ts`), with no period. The case for lucash is automated guardrails against AI hallucinations in the bash that agents run, the same role that tsc has for TypeScript. Each safety claim names the check that makes it true: the strong gate of `lsc`, `lsc --verify` with Z3, or the runtime. Keep the section "What “provably safe” means" on the home page. Never say that lucash makes a command safe: a contract limits values, not the effects of a command. Leave out features that are only in an open pull request until a release has them.
 - The agent examples on the home page (`src/lib/agent-example.ts`) run destructive commands if the gate fails. Run them by hand with stub `find` and `git` programs first on `PATH`, and copy the output.
 - A version that added a feature is a fixed fact, so you can type it. Put it in `since:` in the front matter of a docs page, or pass it to `VersionNote`. The note shows only while Homebrew installs an older version. When the Homebrew version is not known, the note stays hidden, so that the site does not send users to `--HEAD` for a feature that a release has.
 - Homebrew comes first in each install list. `--HEAD` and cargo go under "From source", because they build `main`.

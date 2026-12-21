@@ -7,7 +7,7 @@ import HomebrewStamp from "../components/HomebrewStamp.astro";
 import PackageExample from "../components/PackageExample.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
 import ShellEmbed from "../components/ShellEmbed.astro";
-import { gateOutput, gateScript, injectOutput, injectScript } from "../lib/agent-example";
+import { gateOutput, gateScript, hallucinationOutput, hallucinationScript, injectOutput, injectScript } from "../lib/agent-example";
 import VersionNote from "../components/VersionNote.astro";
 import { buildCompat } from "../lib/build-compat";
 import { buildRelease } from "../lib/build-release";
@@ -187,6 +187,27 @@ const agentReasons = [
   },
 ];
 
+const guardrails = [
+  {
+    when: "Before the first line, with",
+    command: "lsc",
+    what: "A literal value of the wrong type for a typed parameter or variable, such as \"30s\" for a number. A call with literal arguments that breaks a contract. In a strong file: eval, source, a word that can split, and a command name from a variable.",
+  },
+  {
+    when: "Before the first line, with",
+    command: "lsc --verify",
+    what: "A contract that some input can break, in the part of lucash that Z3 models. The counterexample gives that input.",
+  },
+  {
+    when: "During the run, at that line",
+    what: "A value from outside of the wrong type, or a value that breaks a contract. A method that does not exist, and an import that the module does not export.",
+  },
+  {
+    when: "Not caught yet",
+    what: "A misspelled variable name, which bash reads as empty. An extra argument. A flag that an external command does not have. A command that does not exist fails at its line, unless a needs line names it.",
+  },
+];
+
 const safetyScope = [
   {
     title: "Proven",
@@ -211,6 +232,10 @@ const projects = [
 ];
 
 const faqs = [
+  {
+    question: "How does lucash guard against AI hallucinations?",
+    answer: "lsc reads a script before it runs, the same way tsc reads TypeScript. In a strong file, a hallucinated value of the wrong type, a call that breaks a contract, eval, or a word that can split stops the file before its first line. lsc --verify proves the contracts with Z3. The runtime catches a method or an export that does not exist, and a bad value from outside, at that line. A misspelled variable name and an extra argument are not caught yet.",
+  },
   {
     question: "Is lucash safe to give to an agent?",
     answer: "Lucash makes the scripts of an agent safer to run, but it does not make each command safe. A strong file runs only after lsc passes, contracts limit the values that reach a command, and lsc --verify proves the contracts that Z3 can model. rm -rf \"$dir\" is still valid lucash. Also run the agent in a sandbox, such as a container, so that a command that the checks allow cannot touch your files.",
@@ -267,9 +292,9 @@ const faqJson = {
           <span>Prove your contracts with Z3 before the run →</span>
         </a>
         <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-          Provably Safe Bash <span class="text-accent">for Agents.</span>
+          Lucash: Provably Safe Bash <span class="text-accent">for Agents</span>
         </h1>
-        <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">Agents already write bash. Lucash checks it before it runs.</p>
+        <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">Agents already write bash. Lucash makes sure it's safe and correct before it runs.</p>
         <p class="mt-5 max-w-xl text-lg text-muted">{DESCRIPTION}</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
@@ -301,8 +326,31 @@ const faqJson = {
   <section id="agents" class="border-b border-line bg-card">
     <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
       <p class="font-mono text-sm font-semibold text-accent">Why lucash</p>
-      <h2 class="mt-1 text-3xl font-bold tracking-tight">An agent runs its script at once. Lucash checks it first.</h2>
-      <p class="mt-3 max-w-3xl text-muted">A coding agent writes bash and runs it in the same step. A wrong path, a bad number, or an injected value does its damage before a person reads the script. A filter on the command text cannot see a value that comes in during the run. Lucash checks the script itself: before the first line, at each call, and with proofs.</p>
+      <h2 class="mt-1 text-3xl font-bold tracking-tight">TypeScript guards the code that agents write. Lucash guards the bash that they run.</h2>
+      <p class="mt-3 max-w-3xl text-muted">AI agents recommend TypeScript for real projects, because tsc stops a hallucinated type or argument before the code runs. Bash has no such guardrail, but bash is where an agent deletes files, deploys code, and handles secrets. An agent runs its script in the same step that writes it, so a hallucination there does its damage before a person reads the script. Lucash checks the script itself: before the first line, at each call, and with proofs.</p>
+      <h3 class="mt-10 text-xl font-semibold">Hallucinations stop before the first line</h3>
+      <p class="mt-2 max-w-3xl text-muted">This agent forgot the quotes on <code class="font-mono">$service</code>, wrote a duration where the code needs a number, made up a <code class="font-mono">--replicas</code> flag, and asked for 50 replicas. lsc finds each mistake, and no line runs.</p>
+      <div class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div class="min-w-0"><Code code={hallucinationScript} lang="bash" themes={themes} /></div>
+        <div class="min-w-0"><Code code={hallucinationOutput} lang="console" themes={themes} wrap /></div>
+      </div>
+      <h3 class="mt-12 text-xl font-semibold">What the guardrails catch today</h3>
+      <div class="mt-4 overflow-x-auto rounded-lg border border-line">
+        <table class="w-full min-w-[36rem] text-left text-sm">
+          <tbody>
+            {
+              guardrails.map((guardrail) => (
+                <tr class="border-t border-line first:border-t-0">
+                  <th class="w-72 bg-bg px-4 py-3 align-top font-semibold">
+                    {guardrail.when} {guardrail.command && <code class="font-mono whitespace-nowrap">{guardrail.command}</code>}
+                  </th>
+                  <td class="bg-bg px-4 py-3 text-muted">{guardrail.what}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
       <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {
           agentReasons.map((reason) => (

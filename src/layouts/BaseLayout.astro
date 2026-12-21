@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { title, description = DESCRIPTION } = Astro.props;
-const pageTitle = title ? `${title} | lucash` : `lucash: ${TAGLINE}`;
+const pageTitle = title ? `${title} | lucash` : TAGLINE;
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const software = {
   "@context": "https://schema.org",

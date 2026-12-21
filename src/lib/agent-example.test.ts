@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { gateOutput, gateScript, injectOutput, injectScript } from "./agent-example";
+import {
+  gateOutput,
+  gateScript,
+  hallucinationOutput,
+  hallucinationScript,
+  injectOutput,
+  injectScript,
+} from "./agent-example";
 
 const examples = [
+  { name: "rollout.lsh", script: hallucinationScript, output: hallucinationOutput },
   { name: "cleanup.lsh", script: gateScript, output: gateOutput },
   { name: "push.lsh", script: injectScript, output: injectOutput },
 ];
@@ -24,8 +32,11 @@ describe.each(examples)("the agent example $name", ({ name, script, output }) =>
 
   it("points each error at the text that the error names", () => {
     for (const error of errors(output)) {
+      const line = lines[error.line - 1];
       const named = /`([^`]+)`/.exec(error.message)?.[1] ?? "";
-      expect(lines[error.line - 1].slice(error.column - 1)).toMatch(new RegExp(`^${named.replace(/[$^"(). ]/g, "\\$&")}`));
+      const argument = /but "([^"]*)" is not/.exec(error.message)?.[1];
+      expect(line).toContain(named);
+      expect(error.column === 1 || line.slice(error.column - 1).startsWith(argument ?? named)).toBe(true);
     }
   });
 

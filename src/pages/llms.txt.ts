@@ -55,11 +55,12 @@ export const GET: APIRoute = async () => {
   const docs = DOCS.map(([id, title, text]) => `- [${title}](${SITE_URL}/docs/${id}/): ${text}`).join("\n");
   const body = `# lucash
 
-> Lucash is Provably Safe Bash for Agents: a bash shell with types and contracts. A user or an agent starts from a bash script and adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, lsc --verify proves contracts with Z3, and the runtime checks a declared type where outside data comes in.
+> Lucash: Provably Safe Bash for Agents. Lucash is a bash shell with types and contracts, and an automated guardrail against AI hallucinations in the shell. A user or an agent starts from a bash script and adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, lsc --verify proves contracts with Z3, and the runtime checks a declared type where outside data comes in.
 
 Facts:
 
 - Lucash is a shell, not a compiler. It does not compile to bash.
+- Guardrails against AI hallucinations: lsc reads a script before it runs, the same way tsc reads TypeScript. Before the first line, it catches a literal value of the wrong type for a typed parameter or variable, a call with literal arguments that breaks a contract, and in a strong file eval, source, a word that can split, and a command name from a variable. During the run, the runtime catches a method or an export that does not exist and a bad value from outside, at that line. Not caught yet: a misspelled variable name, an extra argument, and a flag that an external command does not have.
 - For agents: in a strong file (# typed: strong), lucash runs no line until lsc passes. lsc refuses eval, source, an unquoted expansion that can split into words, a command name from an expansion, and a call with literal arguments that breaks a contract. The runtime checks each contract at each call, also with values from outside. lsc uses rules and Z3, not a language model, so no prompt can change its result.
 - What "provably safe" means: lsc --verify proves contracts in the part of lucash that Z3 models (booleans, numbers, some string methods, local values, if branches). It does not prove what a command does: rm -rf "$dir" is valid lucash. Run agents in a sandbox too, such as a container.
 ${compatLine}

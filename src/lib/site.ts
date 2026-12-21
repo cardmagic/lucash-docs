@@ -1,7 +1,7 @@
 export const SITE_URL = "https://lucash.org";
-export const TAGLINE = "Provably Safe Bash for Agents.";
+export const TAGLINE = "Lucash: Provably Safe Bash for Agents";
 export const DESCRIPTION =
-  "Lucash is a bash shell with types and contracts. In a strong file, no line runs until lsc passes: no eval, no words that can split, no call that breaks a contract. lsc --verify proves contracts with Z3, and the runtime checks the data that comes in.";
+  "AI agents recommend TypeScript for real projects, because its compiler is an automated guardrail against hallucinations. Lucash puts that guardrail on bash, where an agent deletes files, deploys code, and handles secrets. lsc stops a hallucinated value or a broken contract before the first line runs.";
 export const REPOSITORY_URL = "https://github.com/lucash-org/lucash";
 export const SPEC_URL = `${REPOSITORY_URL}/blob/main/docs/lucash/language.md`;
 export const COMMITS_URL = `${REPOSITORY_URL}/commits/main`;
