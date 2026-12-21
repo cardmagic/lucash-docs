@@ -55,11 +55,13 @@ export const GET: APIRoute = async () => {
   const docs = DOCS.map(([id, title, text]) => `- [${title}](${SITE_URL}/docs/${id}/): ${text}`).join("\n");
   const body = `# lucash
 
-> Lucash is a regular old bash shell with modern gradual typing. A user starts from a bash script and adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, and the runtime checks a declared type where outside data comes in.
+> Lucash is Provably Safe Bash for Agents: a bash shell with types and contracts. A user or an agent starts from a bash script and adds types one step at a time, the same way TypeScript adds types to JavaScript. lsc, the lucash type checker, finds type errors before a script runs, lsc --verify proves contracts with Z3, and the runtime checks a declared type where outside data comes in.
 
 Facts:
 
 - Lucash is a shell, not a compiler. It does not compile to bash.
+- For agents: in a strong file (# typed: strong), lucash runs no line until lsc passes. lsc refuses eval, source, an unquoted expansion that can split into words, a command name from an expansion, and a call with literal arguments that breaks a contract. The runtime checks each contract at each call, also with values from outside. lsc uses rules and Z3, not a language model, so no prompt can change its result.
+- What "provably safe" means: lsc --verify proves contracts in the part of lucash that Z3 models (booleans, numbers, some string methods, local values, if branches). It does not prove what a command does: rm -rf "$dir" is valid lucash. Run agents in a sandbox too, such as a container.
 ${compatLine}
 - Plain bash is valid lucash syntax. New syntax starts only after a lucash keyword: var, const, type, a typed function, for (… of …), if (…), while (…), needs, import, or a name that var or const declared. lucash --posix-bash turns the keywords off.
 - A typed function returns its standard output, the value that $(name args) gives. The return type boolean is the exit status.

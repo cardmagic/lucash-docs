@@ -1,6 +1,6 @@
 # lucash-docs
 
-The source of https://lucash.org, the site of [lucash](https://github.com/lucash-org/lucash): a regular old bash shell with modern gradual typing.
+The source of https://lucash.org, the site of [lucash](https://github.com/lucash-org/lucash): Provably Safe Bash for Agents.
 
 ```sh
 pnpm install

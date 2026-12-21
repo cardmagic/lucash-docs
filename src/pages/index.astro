@@ -7,6 +7,7 @@ import HomebrewStamp from "../components/HomebrewStamp.astro";
 import PackageExample from "../components/PackageExample.astro";
 import ReleaseStamp from "../components/ReleaseStamp.astro";
 import ShellEmbed from "../components/ShellEmbed.astro";
+import { gateOutput, gateScript, injectOutput, injectScript } from "../lib/agent-example";
 import VersionNote from "../components/VersionNote.astro";
 import { buildCompat } from "../lib/build-compat";
 import { buildRelease } from "../lib/build-release";
@@ -167,6 +168,40 @@ const verifyChecks = [
   },
 ];
 
+const agentReasons = [
+  {
+    title: "Agents already write bash",
+    text: "An agent does not need to learn a new shell language. Lucash reads bash, and its types and contracts use the TypeScript forms that agents also know.",
+  },
+  {
+    title: "No line runs until lsc passes",
+    text: "Mark a file # typed: strong, and lucash checks the whole file first. eval, source, a word that can split, a command name from a variable, or a call that breaks a contract stops the file.",
+  },
+  {
+    title: "Contracts on dangerous values",
+    text: "Put requires clauses on a path, a replica count, or a cleanup age. The runtime checks each call, also with a value from outside, and stops the script before the command runs.",
+  },
+  {
+    title: "Proofs, not guesses",
+    text: "lsc --verify uses Z3 to prove that no call breaks a contract, or it gives the values that do. The checks use rules and Z3, not a language model, so no prompt can talk them out of an error.",
+  },
+];
+
+const safetyScope = [
+  {
+    title: "Proven",
+    text: "lsc --verify proves the contracts in the part of lucash that Z3 models: booleans, numbers, some string methods, local values, and if branches. For a clause that it cannot prove, it gives a counterexample or a note.",
+  },
+  {
+    title: "Checked",
+    text: "Each strong file before its first line runs. Each declared type and each contract at each call during the run. Each package version against its hash in lucash.lock, and each new gh: version against the public checksum log.",
+  },
+  {
+    title: "Not proven",
+    text: "What a command does. rm -rf \"$dir\" is valid lucash: a contract can limit dir, but not rm. Run an agent in a sandbox too, such as a container, or a WASI runtime, where lucash cannot start other programs.",
+  },
+];
+
 const projects = [
   { name: "Amber", url: "https://github.com/amber-lang/Amber", what: "A typed language that compiles to bash", difference: "A new language. Plain bash is not valid Amber." },
   { name: "Lash", url: "https://github.com/crainsaw/lash", what: "TypeScript-like syntax that compiles to bash", difference: "A new language. Plain bash is not valid Lash." },
@@ -176,6 +211,10 @@ const projects = [
 ];
 
 const faqs = [
+  {
+    question: "Is lucash safe to give to an agent?",
+    answer: "Lucash makes the scripts of an agent safer to run, but it does not make each command safe. A strong file runs only after lsc passes, contracts limit the values that reach a command, and lsc --verify proves the contracts that Z3 can model. rm -rf \"$dir\" is still valid lucash. Also run the agent in a sandbox, such as a container, so that a command that the checks allow cannot touch your files.",
+  },
   {
     question: "Does lucash run my bash script?",
     answer: `Lucash syntax starts only after a lucash keyword, such as const or var, so lucash reads most bash scripts as bash. A bash command with the name of a keyword, such as a function named const, reads as lucash, and lucash --posix-bash turns the keywords off. Bash compatibility is not complete yet. Lucash runs a bash test suite in real bash and in lucash and compares the results. ${compat ? `${compatText(compat)} ` : ""}The Bash compatibility section of this page lists the areas that do not pass yet.`,
@@ -202,7 +241,7 @@ const faqs = [
   },
   {
     question: "Can I use lucash in production?",
-    answer: "Not yet. Lucash is early. Use it to try gradual typing on bash, and report problems on GitHub.",
+    answer: "Not yet. Lucash is early. Use it to try checked bash, for you and for your agents, and report problems on GitHub.",
   },
 ];
 
@@ -228,9 +267,9 @@ const faqJson = {
           <span>Prove your contracts with Z3 before the run →</span>
         </a>
         <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
-          A regular old bash shell with <span class="text-accent">modern gradual typing.</span>
+          Provably Safe Bash <span class="text-accent">for Agents.</span>
         </h1>
-        <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">A real shell, not a compiler</p>
+        <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">Agents already write bash. Lucash checks it before it runs.</p>
         <p class="mt-5 max-w-xl text-lg text-muted">{DESCRIPTION}</p>
         <div class="mt-8 flex flex-wrap gap-3">
           <a href="/docs/getting-started/" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Get started</a>
@@ -259,9 +298,57 @@ const faqJson = {
     </div>
   </section>
 
+  <section id="agents" class="border-b border-line bg-card">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <p class="font-mono text-sm font-semibold text-accent">Why lucash</p>
+      <h2 class="mt-1 text-3xl font-bold tracking-tight">An agent runs its script at once. Lucash checks it first.</h2>
+      <p class="mt-3 max-w-3xl text-muted">A coding agent writes bash and runs it in the same step. A wrong path, a bad number, or an injected value does its damage before a person reads the script. A filter on the command text cannot see a value that comes in during the run. Lucash checks the script itself: before the first line, at each call, and with proofs.</p>
+      <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          agentReasons.map((reason) => (
+            <div class="rounded-lg border border-line bg-bg p-6">
+              <h3 class="font-semibold">{reason.title}</h3>
+              <p class="mt-2 text-sm text-muted">{reason.text}</p>
+            </div>
+          ))
+        }
+      </div>
+      <div class="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <div class="min-w-0">
+          <h3 class="text-xl font-semibold">A destructive call stops the whole file</h3>
+          <p class="mt-2 text-muted">The agent asks for a cleanup of <code class="font-mono">/</code>. Lucash refuses the file, so the good call on line 11 does not run either.</p>
+          <div class="mt-4 space-y-3">
+            <Code code={gateScript} lang="bash" themes={themes} />
+            <Code code={gateOutput} lang="console" themes={themes} wrap />
+          </div>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-xl font-semibold">An injected value cannot become code</h3>
+          <p class="mt-2 text-muted">A value such as <code class="font-mono">--force main</code> cannot reach <code class="font-mono">eval</code>, cannot become a command name, and cannot split into extra arguments.</p>
+          <div class="mt-4 space-y-3">
+            <Code code={injectScript} lang="bash" themes={themes} />
+            <Code code={injectOutput} lang="console" themes={themes} wrap />
+          </div>
+        </div>
+      </div>
+      <p class="mt-6 max-w-3xl text-sm text-muted">Each error gives the file, the line, and the column. The agent reads the errors, fixes the script, and runs it again. When a value comes in during the run, such as a path in <code class="font-mono">$TARGET</code>, the runtime checks the contract at the call and stops the script before <code class="font-mono">find</code> runs.</p>
+      <h3 class="mt-12 text-xl font-semibold">What “provably safe” means</h3>
+      <div class="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+        {
+          safetyScope.map((scope) => (
+            <div class="rounded-lg border border-line bg-bg p-6">
+              <h4 class="font-semibold">{scope.title}</h4>
+              <p class="mt-2 text-sm text-muted">{scope.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
   <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
     <h2 class="text-3xl font-bold tracking-tight">Add types one step at a time</h2>
-    <p class="mt-3 max-w-2xl text-muted">The same way TypeScript adds types to JavaScript, lucash adds types to bash. Each step is optional, and each step still runs.</p>
+    <p class="mt-3 max-w-2xl text-muted">The same way TypeScript adds types to JavaScript, lucash adds types to bash. Start from the bash that you or your agent writes, and add types and contracts where safety matters. Each step is optional, and each step still runs.</p>
     <div class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
       <div class="min-w-0">
         <p class="font-mono text-sm font-semibold text-accent">Step 1</p>
