@@ -1,7 +1,7 @@
 export const SITE_URL = "https://lucash.org";
 export const TAGLINE = "Lucash: Provably Safe Bash for Agents";
 export const DESCRIPTION =
-  "AI agents recommend TypeScript for real projects, because its compiler is an automated guardrail against hallucinations. Lucash puts that guardrail on bash, where an agent deletes files, deploys code, and handles secrets. lsc stops a hallucinated value or a broken contract before the first line runs.";
+  "AI agents recommend TypeScript for real projects, because its compiler is an automated guardrail against hallucinations. Lucash puts that guardrail on bash, where an agent deletes files, deploys code, and handles secrets. lsc finds a hallucinated value or a broken contract before the first line runs.";
 export const REPOSITORY_URL = "https://github.com/lucash-org/lucash";
 export const SPEC_URL = `${REPOSITORY_URL}/blob/main/docs/lucash/language.md`;
 export const COMMITS_URL = `${REPOSITORY_URL}/commits/main`;

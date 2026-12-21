@@ -174,8 +174,8 @@ const agentReasons = [
     text: "An agent does not need to learn a new shell language. Lucash reads bash, and its types and contracts use the TypeScript forms that agents also know.",
   },
   {
-    title: "No line runs until lsc passes",
-    text: "Mark a file # typed: strong, and lucash checks the whole file first. eval, source, a word that can split, a command name from a variable, or a call that breaks a contract stops the file.",
+    title: "No line runs until the checks pass",
+    text: "Mark a file # typed: strong, and lucash runs the lsc checks on the whole file first. eval, source, a word that can split, a command name from a variable, or a call that breaks a contract stops the file. Only a # lsc-expect-error comment allows an error, so look for it in the code of an agent.",
   },
   {
     title: "Contracts on dangerous values",
@@ -183,7 +183,7 @@ const agentReasons = [
   },
   {
     title: "Proofs, not guesses",
-    text: "lsc --verify uses Z3 to prove that no call breaks a contract, or it gives the values that do. The checks use rules and Z3, not a language model, so no prompt can talk them out of an error.",
+    text: "For each clause that Z3 can model, lsc --verify proves that no input breaks it, or it gives an input that does. Other clauses get a note and stay runtime checks. The checks use rules and Z3, not a language model.",
   },
 ];
 
@@ -191,12 +191,12 @@ const guardrails = [
   {
     when: "Before the first line, with",
     command: "lsc",
-    what: "A literal value of the wrong type for a typed parameter or variable, such as \"30s\" for a number. A call with literal arguments that breaks a contract. In a strong file: eval, source, a word that can split, and a command name from a variable.",
+    what: "A literal value of the wrong type for a typed parameter or variable, such as \"30s\" for a number. A call with literal arguments that breaks a contract. In a strong file: eval, source, a word that can split, and a command name from a variable. A # lsc-expect-error comment allows the errors on its next line, but the runtime still checks each contract.",
   },
   {
     when: "Before the first line, with",
     command: "lsc --verify",
-    what: "A contract that some input can break, in the part of lucash that Z3 models. The counterexample gives that input.",
+    what: "A contract that some input can break, in the part of lucash that Z3 models. The counterexample gives that input. A clause outside that part, a timeout, or a missing Z3 gives a note, and the clause stays a runtime check.",
   },
   {
     when: "During the run, at that line",
@@ -215,7 +215,7 @@ const safetyScope = [
   },
   {
     title: "Checked",
-    text: "Each strong file before its first line runs. Each declared type and each contract at each call during the run. Each package version against its hash in lucash.lock, and each new gh: version against the public checksum log.",
+    text: "Each strong file before its first line runs. Each declared type and each contract at each call during the run. Each locked package against its hash in lucash.lock. Each new public gh: version against the checksum log, unless LUCASH_SUMDB is off.",
   },
   {
     title: "Not proven",
@@ -238,7 +238,7 @@ const faqs = [
   },
   {
     question: "Is lucash safe to give to an agent?",
-    answer: "Lucash makes the scripts of an agent safer to run, but it does not make each command safe. A strong file runs only after lsc passes, contracts limit the values that reach a command, and lsc --verify proves the contracts that Z3 can model. rm -rf \"$dir\" is still valid lucash. Also run the agent in a sandbox, such as a container, so that a command that the checks allow cannot touch your files.",
+    answer: "Lucash makes the scripts of an agent safer to run, but it does not make each command safe. A strong file runs only after it passes the lsc checks, contracts limit the values that reach a command, and lsc --verify proves the contracts that Z3 can model. rm -rf \"$dir\" is still valid lucash. Also run the agent in a sandbox, such as a container, so that a command that the checks allow cannot touch your files.",
   },
   {
     question: "Does lucash run my bash script?",
