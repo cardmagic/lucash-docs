@@ -86,11 +86,11 @@ A strong file refuses:
 
 An unquoted expansion of a number is allowed, because a number cannot split.
 
-Lucash runs no line of a `strict` or `strong` file that has a type error.
+Lucash runs no line of a `strict` or `strong` file that has a type error, unless a `# lsc-expect-error` comment lets the errors on the next line through. The runtime still checks each contract.
 
 ### Formal and runtime contracts
 
-`lsc --verify` checks each `requires` and `ensures` clause with Z3. The proof uses exact real numbers, so it excludes rounding and overflow when the script runs. If a clause can fail, `lsc` prints a counterexample. The [contracts page](/docs/contracts/#prove-contracts-with-lsc---verify) gives the limits of the proof.
+`lsc --verify` checks each `requires` and `ensures` clause with Z3. The proof uses exact real numbers. It does not model rounding or overflow when the script runs. If a clause can fail, `lsc` prints a counterexample. The [contracts page](/docs/contracts/#prove-contracts-with-lsc---verify) gives the limits of the proof.
 
 At runtime, lucash checks each `requires` clause before the body of the function runs, and each `ensures` clause when the function returns. If a value from outside, or another untrusted value, breaks a contract, the script stops with status 2 before a later destructive step can run.
 
@@ -98,7 +98,7 @@ At runtime, lucash checks each `requires` clause before the body of the function
 
 `lucash.lock` pins the resolved version of each package and the `sha256` hash of its regular files. The hash does not include `.git`, symlinks, or special files.
 
-Before a `gh:` package enters the cache, `sum.lucash.org` checks its hash. Lucash checks the signed tree head of the log (Ed25519), the inclusion proof of the record, and the consistency proof against the last head that it verified.
+Before a public `gh:` package enters the cache, `sum.lucash.org` checks its hash, unless `LUCASH_SUMDB` is `off`. A private source never uses the log. Lucash checks the signed tree head of the log (Ed25519), the inclusion proof of the record, and the consistency proof against the last head that it verified.
 
 `proxy.lucash.org` keeps each cached version, also when a tag moves or a repository disappears. `lv --offline` and `lv vendor` support a run without the network.
 

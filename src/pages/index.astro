@@ -46,9 +46,9 @@ const faqs: { question: string; answer: string; layers?: string[] }[] = [
     question: "Is lucash safe to give to an agent?",
     answer: "Lucash checks the script that an agent writes.",
     layers: [
-      "A strong file needs types. lucash runs no line of a strict or strong file until lsc finds no error.",
+      "A strong file needs types. lucash runs no line of a strict or strong file until lsc finds no error, unless a # lsc-expect-error comment lets the next line through.",
       "lsc --verify proves contracts with Z3. The runtime stops a call that breaks a contract.",
-      "lucash.lock pins each package by its hash. The checksum log checks each new gh: package.",
+      "lucash.lock pins each package by the hash of its regular files. By default, the checksum log checks each new public gh: package.",
       "lsc --level can check an existing .sh file.",
       'Lucash checks the script, not what each command does. rm -rf "$dir" is still valid bash, so run agents in a sandbox too.',
     ],
