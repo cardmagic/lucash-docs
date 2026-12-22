@@ -1,7 +1,7 @@
 export const SITE_URL = "https://lucash.org";
-export const TAGLINE = "Lucash: Provably Safe Bash for Agents";
+export const TAGLINE = "Lucash — Gradual typing for Bash";
 export const DESCRIPTION =
-  "Lucash is bash with types, contracts, and Z3 proofs: a guardrail against AI hallucinations in the scripts that agents run.";
+  "Add types to Bash scripts one function at a time. Lucash checks types before and during execution and can prove function contracts with Z3.";
 export const REPOSITORY_URL = "https://github.com/lucash-org/lucash";
 export const SPEC_URL = `${REPOSITORY_URL}/blob/main/docs/lucash/language.md`;
 export const COMMITS_URL = `${REPOSITORY_URL}/commits/main`;
