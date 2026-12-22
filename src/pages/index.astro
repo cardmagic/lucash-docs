@@ -13,6 +13,7 @@ import {
   HOMEBREW_COMMAND,
   INSTALL_SCRIPT_COMMAND,
   NEW_ISSUE_URL,
+  PLAYGROUND_URL,
   RELEASES_URL,
   REPOSITORY_URL,
 } from "../lib/site";
@@ -83,8 +84,8 @@ const faqJson = {
         <p class="mt-4 text-xl font-semibold tracking-tight sm:text-2xl">Start with Bash. Add types one function at a time.</p>
         <p class="mt-4 max-w-xl text-lg text-muted">Like TypeScript for JavaScript, Lucash catches type errors in Bash before your script runs.</p>
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href="#setup" class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Set up your agent</a>
-          <a href="/docs/getting-started/" class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">Get started</a>
+          <a href={`${PLAYGROUND_URL}/#shell`} class="rounded-md bg-accent px-5 py-2.5 font-semibold text-on-accent hover:bg-accent-strong">Try in browser</a>
+          <a href="#setup" class="rounded-md border border-line bg-card px-5 py-2.5 font-semibold hover:border-accent">Set up your agent</a>
         </div>
         <p class="mt-6 text-sm text-muted">Early, and moving fast. <ReleaseStamp />.</p>
         {
