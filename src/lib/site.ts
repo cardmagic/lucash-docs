@@ -1,5 +1,5 @@
 export const SITE_URL = "https://lucash.org";
-export const TAGLINE = "Lucash — Gradual typing for Bash";
+export const TAGLINE = "Lucash: Gradual typing for Bash";
 export const DESCRIPTION =
   "Add types to Bash scripts one function at a time. Lucash checks types before and during execution and can prove function contracts with Z3.";
 export const REPOSITORY_URL = "https://github.com/lucash-org/lucash";
