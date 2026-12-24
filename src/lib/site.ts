@@ -14,4 +14,5 @@ export const INSTALL_SCRIPT_COMMAND = `curl --proto '=https' --tlsv1.2 -fsSL ${S
 export const NEW_ISSUE_URL = `${REPOSITORY_URL}/issues/new`;
 export const HOMEBREW_FORMULA_URL = "https://github.com/cardmagic/homebrew-tap/blob/main/Formula/lucash.rb";
 export const PLAYGROUND_URL = "https://play.lucash.org";
+export const PACKAGE_SITE_URL = "https://pkg.lucash.org";
 export const EMBED_URL = `${PLAYGROUND_URL}/embed`;
