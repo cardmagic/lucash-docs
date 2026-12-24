@@ -1,6 +1,6 @@
 ---
 import Logo from "./Logo.astro";
-import { PLAYGROUND_URL, REPOSITORY_URL } from "../lib/site";
+import { PACKAGE_SITE_URL, PLAYGROUND_URL, REPOSITORY_URL } from "../lib/site";
 ---
 
 <header class="border-b border-line bg-bg/90 backdrop-blur sticky top-0 z-10">
@@ -12,6 +12,7 @@ import { PLAYGROUND_URL, REPOSITORY_URL } from "../lib/site";
     <div class="flex items-center gap-4 text-sm font-medium sm:gap-5">
       <a href="/docs/" class="text-muted hover:text-fg">Docs</a>
       <a href={PLAYGROUND_URL} class="text-muted hover:text-fg">Playground</a>
+      <a href={PACKAGE_SITE_URL} class="hidden text-muted hover:text-fg sm:inline">Packages</a>
       <a href="/docs/getting-started/" class="hidden text-muted hover:text-fg sm:inline">Install</a>
       <a href={REPOSITORY_URL} class="text-muted hover:text-fg">GitHub</a>
     </div>

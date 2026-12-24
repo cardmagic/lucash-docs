@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Link to https://pkg.lucash.org, the package index: Packages in the top nav (not on phones), and a paragraph on the Packages docs page.
 - Open the playground’s Shell tab from “Try in browser”. Keep “Set up your agent” as the second button.
 - Use “Lucash: Gradual typing for Bash” on the home page and in link previews. The Z3 link now names the function contracts that Lucash can prove.
 - Make the agent prompt 7 lines instead of about 45. It installs lucash, asks where the rules go, and gets the rules from https://lucash.org/agent-rules.md with `curl`. `curl` gives the text with no change, but the fetch tool of some agents gives a summary that can lose the template. The home page shows the rules in a block that opens, and llms.txt includes them. A second run replaces the old `## Shell scripts (lucash)` section, so the file does not get a second copy. The rules also tell the agent to check a long one-off command with `lsc --level strong`. A trial of the setup took 27 seconds, and the section that it wrote was the same as the file on the site.

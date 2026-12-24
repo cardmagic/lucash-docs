@@ -6,6 +6,8 @@ since: "0.3.0"
 example: package
 ---
 
+Find packages at [pkg.lucash.org](https://pkg.lucash.org). Each page shows the README, the exports, the versions, the license, and the checksum status of a package.
+
 ## Import a package
 
 A package is a git repository with version tags, such as `v1.4.0`. An import names a package with `gh:` for GitHub or `git:` for each other git host, and a version range:
