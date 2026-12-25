@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a home page for lanoda, the Lean 4 proof checker in lucash, at https://lucash.org/lanoda/.
 - Add Packages to the top nav. It opens https://pkg.lucash.org/, where you can search for lucash packages.
 - Add four questions to the home page: how lucash helps AI agents, whether an agent must learn a new language, what lucash supports in WebAssembly, and how to call your own WebAssembly from a script, with an example.
 - Open the playground’s Shell tab from “Try in browser”. Keep “Set up your agent” as the second button.
