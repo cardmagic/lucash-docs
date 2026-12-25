@@ -79,7 +79,7 @@ const faqs = [
   },
   {
     question: "How do I use my own WebAssembly in a lucash script?",
-    answer: "Put it in a package, then import its functions. The package is a git repository with a version tag and three files: mod.wasm (your compiled module), mod.d.lsh (the types of its functions), and lucash.toml. Your script calls each function like a command. You cannot import a local .wasm file directly. Functions take and return whole numbers (64-bit) only, and the module cannot use files, the network, or other programs. In this example, acme/fast-math stands for your package.",
+    answer: "Use an extension package for a small function, also from another person. Import its functions by the package name. The package is a git repository with a version tag and three files: mod.wasm (your compiled module), mod.d.lsh (the types of its functions), and lucash.toml. Your script calls each function like a command. Each call has strict limits, such as 1,000,000 fuel units. Functions take and return whole numbers (64-bit) only, and the module cannot use files, the network, or other programs. In this example, acme/fast-math stands for your package. To run a local .wasm program, import wasm-run from the standard module std:wasm. Run only a program that you trust, because wasm-run has no time limit and no fuel limit.",
     examples: [
       { code: wasmPackage, lang: "toml" },
       { code: wasmDeclaration, lang: "bash" },

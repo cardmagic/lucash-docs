@@ -212,14 +212,16 @@ scale.lsh: note: verification skipped: z3 not found or unavailable
 
 - Statements: local `const` and `var`, simple assignments to local variables, `if`, `else if`, `else`, and `return` with a literal status from 0 to 255. In a `boolean` function, `return 0` makes `result` true.
 - Parameters: numbers, booleans, strings, and literal unions of one kind.
-- Expressions: `null`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`, `?:`, `+`, `-`, `*`, and unary minus.
+- Expressions: `null`, `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`, `?:`, `+`, `-`, `*`, unary minus, `%` with a nonzero literal divisor that is not subnormal, and `/` of two known integer literals when the quotient is an exact integer.
 - Strings: `.length` in characters, `.startsWith()`, `.endsWith()`, `.includes()`, and `.trim()`.
 
 A proof has these limits:
 
 - A number in a proof is an exact real number. `lsc` skips a check with a number that binary64 cannot hold exactly, such as `0.1`. A proof gives no guarantee about rounding or overflow when the script runs.
 - An `ensures` clause that uses a `result` that is not `boolean` stays a runtime check, because a proof does not model output.
-- Division, remainder, arrays, records, loops, pipelines, command substitutions, and external commands are outside the proofs.
+- `%` gives the remainder toward zero, with the sign of the dividend. `lsc` skips `%` when the divisor is not a literal, is zero, or is subnormal. It also skips `%` with the integer divisor `-1` when the dividend can be the smallest signed integer.
+- Other division is outside the proofs.
+- Arrays, records, loops, pipelines, command substitutions, and external commands are outside the proofs.
 - A proof follows a path up to the first call. A call can change the state of the shell, so the later clauses on that path stay runtime checks.
 - `lsc` skips the body of a function with optional, default, or rest parameters. At a call, it checks the `requires` clauses of an optional parameter only when the call gives the argument.
 - `lsc` examines no more than 128 paths in a function.

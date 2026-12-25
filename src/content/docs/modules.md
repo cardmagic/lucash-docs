@@ -1,6 +1,6 @@
 ---
 title: Modules
-description: Split a script into modules with export and import, and give a module its types with a declaration file.
+description: Split a script into modules with export and import, give a module its types with a declaration file, and run a local WebAssembly program with std:wasm.
 order: 8
 ---
 
@@ -143,3 +143,39 @@ A file gets the commands of a declaration file in two ways:
 2. `declarations = ["types/tools.d.lsh"]` in the `[types]` table of `lucash.toml`. The commands apply to each file of the project.
 
 A declaration file with only `command` lines belongs to no module.
+
+## Run a WebAssembly program with `std:wasm`
+
+Lucash 0.10.0 added the standard module `std:wasm`. It runs a local `.wasm` program as machine code. Use it for a program that is too large or too slow for the shell. Use an extension package for a small function from another person: that package has strict limits, such as 1,000,000 fuel units for each call.
+
+```bash
+# typed: strong
+# run-count.lsh
+import { wasm-run } from "std:wasm"
+
+wasm-run ./count.wasm 8 1000 --file ./large.txt
+```
+
+`std:wasm` exports `wasm-run(module: string, ...words: string[]): boolean`.
+
+- Each word is a signed 64-bit whole number, or `--file PATH`. `--file` can come at any place among the words.
+- The exit status is the status of the program. An error or a trap gives status 2.
+- The module must export `memory`, `main` with no parameter, and `worker` with one `i64` parameter. `main` and `worker` each return an `i64`.
+
+A program can import only these functions, and shared memories, from the module `lucash`. It has no other access to files, and no access to the network, the environment, or other programs.
+
+| Function | What it does |
+|---|---|
+| `read(file, position, start, length)` | Reads bytes of a file into `memory`. |
+| `write(stream, start, length)` | Writes bytes of `memory` to stream 1 or 2. |
+| `parameter(number)` | Gives a whole number of the command. |
+| `run(count)` | Runs `worker` in 1 to 256 threads. A worker cannot start workers. |
+| `claim()` | Gives the next whole number, from 0. Two workers never get the same number. |
+| `finish(status)` | Stops the program or the worker. |
+
+- Each worker has private memories. Only the shared memories are common.
+- A worker that fails starts again while the workers still claim numbers. Its status stays in the result.
+- A worker that ends with a negative status starts again with new private memories, if it claimed a number since its start. This status is not a failure.
+- After a worker traps, no new worker starts, and the status of the program is 2.
+
+There is no time limit and no fuel limit. Run only a program that you trust. `wasm-run` works on 64-bit ARM and x86 Linux, macOS, and Windows. It gives an error on each other platform and in the WASI build. The [language spec](https://github.com/lucash-org/lucash/blob/main/docs/lucash/language.md#124-stdwasm) tells more.
