@@ -38,14 +38,53 @@ const checks = [
   },
 ];
 
+const wasmPackage = `# lucash.toml
+[package]
+main = "mod.wasm"
+
+[extension]
+abi = "lucash-v1"
+backend = "wasm"
+permissions = {}`;
+
+const wasmDeclaration = `# mod.d.lsh
+export function add(a: number, b: number): number`;
+
+const wasmScript = `# sum.lsh
+import { add } from "gh:acme/fast-math@^1"
+
+const answer: number = $(add 2 3)
+echo "$answer"`;
+
 const faqs = [
   {
     question: "Does lucash run my bash scripts?",
     answer: `Plain bash is valid lucash, but bash compatibility is not complete yet.${compat ? ` ${compatPercent(compat)}% of the bash test cases pass today.` : ""} lucash --posix-bash turns the lucash keywords off.`,
   },
   {
+    question: "Does lucash help AI agents write bash?",
+    answer: "Yes. In a strong file, lucash checks the whole script first and runs no line until the errors are fixed. The agent gets the line and the reason for each error. A one-off command can stay plain bash.",
+  },
+  {
+    question: "Does an agent need to learn a new language?",
+    answer: "No. A function body is normal bash, and types are optional. One setup prompt gives the agent a short set of rules and a template script.",
+  },
+  {
     question: "Is lucash safe to give to an agent?",
     answer: "It makes agent scripts safer, but it cannot make every command safe. Lucash checks the script, not what each command does. Run agents in a sandbox too.",
+  },
+  {
+    question: "Does lucash support WebAssembly?",
+    answer: "Yes. Releases include lucash.wasm and lsc.wasm for WASI runtimes such as Wasmtime, not only the browser playground. A WASI build cannot start external programs such as git.",
+  },
+  {
+    question: "How do I use my own WebAssembly in a lucash script?",
+    answer: "Put it in a package, then import its functions. The package is a git repository with a version tag and three files: mod.wasm (your compiled module), mod.d.lsh (the types of its functions), and lucash.toml. Your script calls each function like a command. You cannot import a local .wasm file directly. Functions take and return whole numbers (64-bit) only, and the module cannot use files, the network, or other programs. In this example, acme/fast-math stands for your package.",
+    examples: [
+      { code: wasmPackage, lang: "toml" },
+      { code: wasmDeclaration, lang: "bash" },
+      { code: wasmScript, lang: "bash" },
+    ] as const,
   },
   {
     question: "How is lucash different from Amber or Oils?",
@@ -228,6 +267,9 @@ const faqJson = {
               {faq.question}
             </summary>
             <p class="mt-3 pl-5 text-muted">{faq.answer}</p>
+            {faq.examples?.map((example) => (
+              <div class="mt-3 pl-5"><Code code={example.code} lang={example.lang} themes={themes} /></div>
+            ))}
           </details>
         ))
       }
