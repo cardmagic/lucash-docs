@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Follow the newest lucash release in the docs: `lsc --verify` models `%` with a nonzero literal divisor that is not subnormal, and `lsc` reports a call with too few or too many arguments when it can count the words. The Guardrails page and llms.txt no longer list an extra argument as a miss.
+- Follow the newest lucash release in the docs: `lsc --verify` models `%` with a nonzero literal divisor that is not subnormal, `lsc` reports a call with too few or too many arguments when it can count the words, and a script can run a local `.wasm` program with `std:wasm`. The Guardrails page and llms.txt no longer list an extra argument as a miss. The home page FAQ now tells an extension package from `wasm-run`. A build from source needs Rust 1.95 or later.
 - Add a home page for lanoda, the Lean 4 proof checker in lucash, at https://lucash.org/lanoda/.
 - Add Packages to the top nav. It opens https://pkg.lucash.org/, where you can search for lucash packages.
 - Add four questions to the home page: how lucash helps AI agents, whether an agent must learn a new language, what lucash supports in WebAssembly, and how to call your own WebAssembly from a script, with an example.

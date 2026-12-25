@@ -94,7 +94,7 @@ Put the target in place of `TARGET`, and paste these commands into your shell:
 
 ### From source
 
-A build from source has the newest commit on `main`. It can have changes that no release has yet. Lucash needs a recent stable Rust, so update Rust first. If you do not have Rust, install it with [rustup](https://rustup.rs).
+A build from source has the newest commit on `main`. It can have changes that no release has yet. Lucash needs Rust 1.95 or later, so update Rust first. If you do not have Rust, install it with [rustup](https://rustup.rs).
 
 ```sh
 rustup update stable

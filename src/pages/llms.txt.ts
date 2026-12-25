@@ -27,7 +27,7 @@ const DOCS = [
   ["types", "Types", "type aliases, unions, object types, unknown, conversion of text, and narrowing in lsc."],
   ["data-and-blocks", "Data, loops, and blocks", "const, var, arrays, records, expressions, JSON and ${name@J}, methods, for … of, each blocks, and blocks on calls."],
   ["control-flow", "Control flow", "if and while with lucash expressions, one-line forms, and bash conditions."],
-  ["modules", "Modules", "export, import, namespaces, imports for settings, imports in ~/.lucashrc, declaration files, and command declarations."],
+  ["modules", "Modules", "export, import, namespaces, imports for settings, imports in ~/.lucashrc, declaration files, command declarations, and std:wasm."],
   ["packages", "Packages", "gh: and git: imports, version ranges, needs, lucash.lock, lv and lvx, lv search, retract, lv lucash install, offline runs, the module proxy, and the checksum log."],
   ["levels", "Strict and strong files", "levels, the strict and strong rules, lucash.toml, flags, LUCASH_LEVEL, --posix-bash, and # lsc-expect-error."],
   ["lsc", "lsc, the type checker", "usage, help and version, exit status, lsc --verify, CI, narrowing, and what lsc checks."],
@@ -72,6 +72,7 @@ ${compatLine}
 - A typed function can have a contract: requires and ensures clauses between its signature and the { of its body. The runtime checks each clause at each call, and a broken clause stops the script with status 2.
 - lsc --verify FILE proves the contracts of a strong file with the Z3 solver (z3 on PATH) before the run. For each function, it assumes the requires clauses and looks for values that make an ensures clause false. At each call, it checks the requires clauses of the function, also through imports. A counterexample gives the values that break a clause, and lsc exits with status 1. A clause outside the proof model stays a runtime check.
 - Packages are git repositories with version tags. An import names one with gh:OWNER/REPO@RANGE or git:HOST/PATH@RANGE. lv manages the packages of a project and writes lucash.lock. needs checks a command before the first line runs. lv search finds packages on the module proxy. A package can retract a version in lucash.toml. lv lucash install VERSION installs a release as lucash-VERSION. gh: packages come through the module proxy at proxy.lucash.org, and the checksum log at sum.lucash.org checks the hash of each version.
+- std:wasm runs a local .wasm program with wasm-run. Each word is a whole number, or a file after --file. A program can use 1 to 256 workers. There is no time limit and no fuel limit, so run only a program that you trust. wasm-run works on 64-bit ARM and x86 Linux, macOS, and Windows. It is not in the WASI build.
 - lsc is the type checker. It prints errors as file:line:column: error: message, and exits with status 0 (no errors), 1 (errors), or 2 (a command line that is not valid).
 - Levels: off, basic (the default), strict, and strong. A line \`# typed: strict\` or \`# typed: strong\` sets the level of a file. At strict and strong, lucash runs no line of a file with a type error and exits with status 2.
 ${install}
