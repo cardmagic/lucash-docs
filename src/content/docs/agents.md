@@ -41,10 +41,10 @@ prune "$1" "$2"
 
 | When | What |
 |---|---|
-| Before the first line, with `lsc` | A literal value of the wrong type for a typed parameter or variable, such as `"30s"` for a number. A call with literal arguments that breaks a contract. In a strong file: `eval`, `source`, a word that can split, and a command name from a variable. |
+| Before the first line, with `lsc` | A literal value of the wrong type for a typed parameter or variable, such as `"30s"` for a number. A call with too few or too many arguments, when `lsc` can count the words. A call with literal arguments that breaks a contract. In a strong file: `eval`, `source`, a word that can split, and a command name from a variable. |
 | Before the first line, with `lsc --verify` | A contract that some input can break, in the part of lucash that Z3 models. A clause outside that part, a timeout, or a missing Z3 gives a note, and the clause stays a runtime check. |
 | During the run, at that line | A value from outside of the wrong type, or one that breaks a contract. A method that does not exist, and an import that the module does not export. |
-| Not caught yet | A misspelled variable name, which bash reads as empty. An extra argument. A flag that an external command does not have. A command that does not exist fails at its line, unless a [`needs`](/docs/packages/#needs) line names it. |
+| Not caught yet | A misspelled variable name, which bash reads as empty. A flag that an external command does not have. A command that does not exist fails at its line, unless a [`needs`](/docs/packages/#needs) line names it. |
 
 A `# lsc-expect-error` comment lets the errors on its next line through the check before the run. The runtime still checks each contract. Look for these comments in the code of an agent.
 
