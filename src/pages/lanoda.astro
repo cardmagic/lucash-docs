@@ -138,9 +138,8 @@ footer a{display:inline-flex;align-items:center;min-height:44px}
 <div class="box"><pre id="small">git clone https://github.com/lucash-org/lanoda
 cd lanoda
 lucash bin/lanoda.lsh fixtures/eq_refl.ndjson</pre><button type="button" data-copy="small">Copy</button></div></div>
-<div class="cmd"><div><h3>Check a large export</h3><p>The compiled kernel uses the same language, translated to C. You need Python and a C compiler.</p></div>
-<div class="box"><pre id="large">python3 scripts/compile-kernel.py --output lanoda-kernel
-./lanoda-kernel --workers 8 --fuel 20000000 proof.ndjson</pre><button type="button" data-copy="large">Copy</button></div></div>
+<div class="cmd"><div><h3>Check a large export</h3><p>The kernel is strongly typed Lucash too. Lucash compiles it to WebAssembly and runs it as machine code. You need only Lucash.</p></div>
+<div class="box"><pre id="large">lucash bin/lanoda-kernel.lsh --workers 8 --fuel 20000000 proof.ndjson</pre><button type="button" data-copy="large">Copy</button></div></div>
 </div>
 </section>
 <section class="band" id="limits">
@@ -148,7 +147,7 @@ lucash bin/lanoda.lsh fixtures/eq_refl.ndjson</pre><button type="button" data-co
 <h2>Know the limits</h2>
 <ul>
 <li>No human expert has reviewed the compiled kernel yet. Its tests decrease the risk of an error, but they do not prove that it is correct.</li>
-<li>A result also depends on the program that translates the kernel to C, on the C compiler and on your computer.</li>
+<li>A result also depends on the compiler that translates the kernel to WebAssembly, on Lucash and its WebAssembly engine, and on your computer.</li>
 <li>The kernel refuses unsafe and partial declarations, and it can refuse some valid Lean exports.</li>
 <li>The default checker is for small proofs. It supports fewer Lean features than the kernel, and it holds the full file in memory.</li>
 </ul>

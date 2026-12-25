@@ -20,6 +20,11 @@ describe("the lanoda page", () => {
     expect(source).toContain("No human expert has reviewed the compiled kernel yet.");
   });
 
+  it("checks a large export with only lucash", () => {
+    expect(source).toContain("bin/lanoda-kernel.lsh --workers 8");
+    expect(source).not.toMatch(/python|C compiler|translated to C/i);
+  });
+
   it("is in the sitemap", () => {
     expect(readFileSync("src/pages/sitemap.xml.ts", "utf8")).toContain('"/lanoda/"');
   });
