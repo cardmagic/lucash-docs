@@ -87,6 +87,15 @@ const faqs = [
     ] as const,
   },
   {
+    question: "Is lucash powerful enough for large programs?",
+    answer: [
+      "Yes. Lanoda is a proof checker for Lean 4, written in strongly typed lucash. In December 2026, it accepted a 5.17 GB export of a complete proof of the Riemann Hypothesis: 204,583 declarations in about three minutes on a Mac Studio. Lanoda compiles its kernel to WebAssembly, and lucash runs it as machine code.",
+      "Lanoda also uses lucash contracts. In the kernel, lsc --verify proves 22 conditions for all values. For example, only the three standard axioms of Lean are permitted, and a result is complete only if all declarations passed. These proofs cover small rules, not the full kernel. Tests check the rest.",
+      "The authors of grh-lean wrote the proof, and Lanoda only checked it. This is not a review of the mathematics, and no human expert has reviewed the kernel yet.",
+    ].join("\n\n"),
+    link: { href: "/lanoda/", text: "See how Lanoda checks a proof" },
+  },
+  {
     question: "How is lucash different from Amber or Oils?",
     answer: "Amber and Lash compile a new language to bash. Oils pairs a bash-like shell with a new language, YSH. Lucash is a real shell, and plain bash is valid lucash.",
   },
@@ -266,7 +275,12 @@ const faqJson = {
               <span class="mr-2 inline-block font-mono text-accent transition-transform group-open:rotate-90">›</span>
               {faq.question}
             </summary>
-            <p class="mt-3 pl-5 text-muted">{faq.answer}</p>
+            {faq.answer.split("\n\n").map((paragraph) => (
+              <p class="mt-3 pl-5 text-muted">{paragraph}</p>
+            ))}
+            {faq.link && (
+              <p class="mt-3 pl-5"><a href={faq.link.href} class="text-accent hover:underline">{faq.link.text}</a></p>
+            )}
             {faq.examples?.map((example) => (
               <div class="mt-3 pl-5"><Code code={example.code} lang={example.lang} themes={themes} /></div>
             ))}
